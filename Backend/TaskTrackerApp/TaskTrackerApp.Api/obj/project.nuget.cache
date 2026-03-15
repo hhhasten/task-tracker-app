@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "dgSpecHash": "aFAAzcOnG6c=",
+  "success": true,
+  "projectFilePath": "I:\\task-tracker-app\\Backend\\TaskTrackerApp\\TaskTrackerApp.Api\\TaskTrackerApp.Api.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\pushv\\.nuget\\packages\\microsoft.aspnetcore.openapi\\10.0.3\\microsoft.aspnetcore.openapi.10.0.3.nupkg.sha512",
+    "C:\\Users\\pushv\\.nuget\\packages\\microsoft.openapi\\2.0.0\\microsoft.openapi.2.0.0.nupkg.sha512",
+    "C:\\Users\\pushv\\.nuget\\packages\\system.text.json\\8.0.5\\system.text.json.8.0.5.nupkg.sha512"
+  ],
+  "logs": []
+}
