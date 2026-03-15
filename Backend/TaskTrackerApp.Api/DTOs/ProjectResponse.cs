@@ -1,4 +1,6 @@
-﻿namespace TaskTrackerApp.Api.DTOs;
+﻿using TaskTrackerApp.Api.Entities;
+
+namespace TaskTrackerApp.Api.DTOs;
 
 public record ProjectResponse(
     int Id, 

@@ -1,6 +1,11 @@
-﻿namespace TaskTrackerApp.Api;
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
-public class ProjectsController
+namespace TaskTrackerApp.Api;
+
+[ApiController]
+[Route("{api/[controller]}")]
+public class ProjectsController(DbContext db) : ControllerBase
 {
     
 }
