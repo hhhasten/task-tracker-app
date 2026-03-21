@@ -1,5 +1,6 @@
-# Task tracker app for Uni
-## My kanban board, where I implemented all of my skills in web developments
+# Task tracker app by hhhasten
+### My kanban board, where I implemented all of my skills in web development
+Made for Kyiv National University, FiT, IPZ-13-7
 ___
 # Stack
 ## Backend
