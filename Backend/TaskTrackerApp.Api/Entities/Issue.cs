@@ -8,6 +8,6 @@ public class Issue
     
     public IssueStatus Status { get; set; }
     
-    public int ProjectId { get; set; }
-    public Project? Project { get; set; }
+    public int BoardId { get; set; }
+    public Board? Board { get; set; }
 }

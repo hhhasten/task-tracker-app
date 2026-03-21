@@ -6,14 +6,14 @@ namespace TaskTrackerApp.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class ProjectsController(IProjectService service) : ControllerBase
+public class BoardsController(IBoardService service) : ControllerBase
 {
     [HttpPost]
-    public async Task<IActionResult> CreateNewProjectAsync(CreateProjectRequest request)
+    public async Task<IActionResult> CreateNewBoardAsync(CreateBoardRequest request)
     {
         try
         {
-            return Ok(await service.CreateProjectAsync(request));
+            return Ok(await service.CreateBoardAsync(request));
         }
         catch (Exception e)
         {
@@ -22,6 +22,6 @@ public class ProjectsController(IProjectService service) : ControllerBase
     }
     
     [HttpGet]
-    public async Task<IActionResult> GetAllProjectsAsync() 
-        => Ok(await service.GetAllProjectsAsync());
+    public async Task<IActionResult> GetAllBoardsAsync() 
+        => Ok(await service.GetAllBoardsAsync());
 }

@@ -21,6 +21,34 @@ namespace TaskTrackerApp.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("TaskTrackerApp.Api.Entities.Board", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CreatorId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatorId");
+
+                    b.ToTable("Boards");
+                });
+
             modelBuilder.Entity("TaskTrackerApp.Api.Entities.Creator", b =>
                 {
                     b.Property<int>("Id")
@@ -46,13 +74,13 @@ namespace TaskTrackerApp.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("BoardId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
-
-                    b.Property<int>("ProjectId")
-                        .HasColumnType("integer");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -65,54 +93,15 @@ namespace TaskTrackerApp.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProjectId");
+                    b.HasIndex("BoardId");
 
                     b.ToTable("Issues");
                 });
 
-            modelBuilder.Entity("TaskTrackerApp.Api.Entities.Project", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("CreatorId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CreatorId");
-
-                    b.ToTable("Projects");
-                });
-
-            modelBuilder.Entity("TaskTrackerApp.Api.Entities.Issue", b =>
-                {
-                    b.HasOne("TaskTrackerApp.Api.Entities.Project", "Project")
-                        .WithMany("Issues")
-                        .HasForeignKey("ProjectId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Project");
-                });
-
-            modelBuilder.Entity("TaskTrackerApp.Api.Entities.Project", b =>
+            modelBuilder.Entity("TaskTrackerApp.Api.Entities.Board", b =>
                 {
                     b.HasOne("TaskTrackerApp.Api.Entities.Creator", "Creator")
-                        .WithMany("Projects")
+                        .WithMany("Boards")
                         .HasForeignKey("CreatorId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -120,14 +109,25 @@ namespace TaskTrackerApp.Api.Migrations
                     b.Navigation("Creator");
                 });
 
-            modelBuilder.Entity("TaskTrackerApp.Api.Entities.Creator", b =>
+            modelBuilder.Entity("TaskTrackerApp.Api.Entities.Issue", b =>
                 {
-                    b.Navigation("Projects");
+                    b.HasOne("TaskTrackerApp.Api.Entities.Board", "Board")
+                        .WithMany("Issues")
+                        .HasForeignKey("BoardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Board");
                 });
 
-            modelBuilder.Entity("TaskTrackerApp.Api.Entities.Project", b =>
+            modelBuilder.Entity("TaskTrackerApp.Api.Entities.Board", b =>
                 {
                     b.Navigation("Issues");
+                });
+
+            modelBuilder.Entity("TaskTrackerApp.Api.Entities.Creator", b =>
+                {
+                    b.Navigation("Boards");
                 });
 #pragma warning restore 612, 618
         }

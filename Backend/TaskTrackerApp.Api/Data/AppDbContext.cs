@@ -6,19 +6,19 @@ namespace TaskTrackerApp.Api.Data;
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<Creator> Creators { get; set; }
-    public DbSet<Project> Projects { get; set; }
+    public DbSet<Board> Boards { get; set; }
     public DbSet<Issue> Issues { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.Entity<Project>(entity =>
+        modelBuilder.Entity<Board>(entity =>
         {
             entity
                 .HasMany(p => p.Issues)
-                .WithOne(i => i.Project)
-                .HasForeignKey(i => i.ProjectId)
+                .WithOne(i => i.Board)
+                .HasForeignKey(i => i.BoardId)
                 .OnDelete(DeleteBehavior.Cascade);
             
             entity
@@ -47,7 +47,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<Creator>(entity =>
         {
             entity
-                .HasMany(c => c.Projects)
+                .HasMany(c => c.Boards)
                 .WithOne(p => p.Creator)
                 .HasForeignKey(p => p.CreatorId)
                 .OnDelete(DeleteBehavior.Cascade);

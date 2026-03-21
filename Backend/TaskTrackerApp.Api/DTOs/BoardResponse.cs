@@ -1,8 +1,6 @@
-﻿using TaskTrackerApp.Api.Entities;
+﻿namespace TaskTrackerApp.Api.DTOs;
 
-namespace TaskTrackerApp.Api.DTOs;
-
-public record ProjectResponse(
+public record BoardResponse(
     int Id, 
     string Title, string Description, 
     string CreatorUsername, int CreatorId,
