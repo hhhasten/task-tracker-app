@@ -25,7 +25,7 @@ public class BoardsController(IBoardService service) : ControllerBase
         }
         catch (Exception e)
         {
-            return BadRequest(e.Message);
+            return NotFound(e.Message);
         }
     }
     

@@ -5,7 +5,7 @@ using TaskTrackerApp.Api.Entities;
 
 namespace TaskTrackerApp.Api.Services;
 
-public class BoardService(AppDbContext context) : IBoardService
+public partial class BoardService(AppDbContext context, ILogger<BoardService> logger) : IBoardService
 {
     public async Task<BoardResponse> CreateBoardAsync(CreateBoardRequest request)
     {   
@@ -13,21 +13,23 @@ public class BoardService(AppDbContext context) : IBoardService
         if (creator is null)
             throw new Exception($"User with id {request.CreatorId} does not exist");
         
-        var project = new Board {
+        var board = new Board {
             Title = request.Title,
             CreatorId = request.CreatorId
         };
-        project.Issues.Add(new Issue { Title = "Touch some grass", Status = IssueStatus.ToDo });
+        board.Issues.Add(new Issue { Title = "Touch some grass", Status = IssueStatus.ToDo });
 
-        context.Boards.Add(project);
+        context.Boards.Add(board);
         await context.SaveChangesAsync();
+        LogBoardCreated(board.Id, board.Title, board.CreatorId);
+        
         return new BoardResponse(
-            project.Id,
-            project.Title,
-            project.Description,
+            board.Id,
+            board.Title,
+            board.Description,
             creator.Username,
-            project.CreatorId,
-            project.Issues.Select(i => new IssueResponse(i.Id, i.Title, i.Status.ToString())).ToList());
+            board.CreatorId,
+            board.Issues.Select(i => new IssueResponse(i.Id, i.Title, i.Status.ToString())).ToList());
     }
     public async Task<List<BoardResponse>> GetAllBoardsAsync()
         => await context.Boards
@@ -39,4 +41,10 @@ public class BoardService(AppDbContext context) : IBoardService
                 b.CreatorId,
                 b.Issues.Select(i => new IssueResponse(i.Id, i.Title, i.Status.ToString())).ToList()
             )).ToListAsync();
+    
+    
+    [LoggerMessage(
+        Level = LogLevel.Debug,
+        Message = "Board {boardId} \"{boardTitle}\" was created by user {creatorId}")]
+    public partial void LogBoardCreated(int boardId, string boardTitle, int creatorId);
 }
