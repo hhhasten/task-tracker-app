@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("TaskTrackerApp.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+21846ef2991a30012bd5be079bb976090415eeeb")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9619df133529562e14f3a1bec334f0447fc7cec9")]
 [assembly: System.Reflection.AssemblyProductAttribute("TaskTrackerApp.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("TaskTrackerApp.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
