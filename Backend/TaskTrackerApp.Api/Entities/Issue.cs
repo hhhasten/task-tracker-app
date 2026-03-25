@@ -1,4 +1,6 @@
-﻿namespace TaskTrackerApp.Api.Entities;
+﻿using TaskTrackerApp.Api.Enums;
+
+namespace TaskTrackerApp.Api.Entities;
 
 public class Issue
 {

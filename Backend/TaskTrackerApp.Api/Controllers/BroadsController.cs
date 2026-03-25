@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using TaskTrackerApp.Api.Exceptions;
 using TaskTrackerApp.Api.DTOs;
 using TaskTrackerApp.Api.Services;
 
@@ -17,17 +18,8 @@ public class BoardsController(IBoardService service) : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(BoardResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(BoardResponse), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> CreateNewBoardAsync(CreateBoardRequest request)
-    {
-        try
-        {
-            return Ok(await service.CreateBoardAsync(request));
-        }
-        catch (Exception e)
-        {
-            return NotFound(e.Message);
-        }
-    }
+    public async Task<IActionResult> CreateNewBoardAsync(CreateBoardRequest request) 
+        => Ok(await service.CreateBoardAsync(request));
     
     /// <summary>
     /// Get all Kanban Boards from database

@@ -1,4 +1,4 @@
-﻿namespace TaskTrackerApp.Api.Entities;
+﻿namespace TaskTrackerApp.Api.Enums;
 
 public enum IssueStatus
 {

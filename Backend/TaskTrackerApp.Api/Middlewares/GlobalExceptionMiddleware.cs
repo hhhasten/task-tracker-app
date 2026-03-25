@@ -1,0 +1,31 @@
+﻿using TaskTrackerApp.Api.Exceptions;
+
+namespace TaskTrackerApp.Api.Middlewares;
+
+public class GlobalExceptionMiddleware(RequestDelegate next, ILogger<GlobalExceptionMiddleware> logger)
+{
+    public async Task InvokeAsync(HttpContext context)
+    {
+        try
+        {
+            await next(context);
+        }
+        catch (Exception e)
+        {
+            context.Response.ContentType = "application/json";
+            
+            switch (e)
+            {
+                case NotFoundException: 
+                    context.Response.StatusCode = 404;
+                    await context.Response.WriteAsJsonAsync(new { error = e.Message });
+                    break;
+                default: 
+                    context.Response.StatusCode = 500;
+                    logger.LogError("Unexpected error occured while processing the request");
+                    await context.Response.WriteAsJsonAsync(new { error = "Internal server problem" });
+                    break;
+            }
+        }
+    }
+}

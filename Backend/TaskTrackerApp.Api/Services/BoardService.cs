@@ -1,7 +1,9 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using TaskTrackerApp.Api.Exceptions;
 using TaskTrackerApp.Api.Data;
 using TaskTrackerApp.Api.DTOs;
 using TaskTrackerApp.Api.Entities;
+using TaskTrackerApp.Api.Enums;
 
 namespace TaskTrackerApp.Api.Services;
 
@@ -11,7 +13,7 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
     {   
         var creator = await context.Creators.FindAsync(request.CreatorId);
         if (creator is null)
-            throw new Exception($"User with id {request.CreatorId} does not exist");
+            throw new NotFoundException($"User with id {request.CreatorId} does not exist");
         
         var board = new Board {
             Title = request.Title,
