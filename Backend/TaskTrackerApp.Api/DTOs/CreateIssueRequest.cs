@@ -1,6 +1,3 @@
 ﻿namespace TaskTrackerApp.Api.DTOs;
 
-public class CreateIssueRequest
-{
-    
-}
+public record CreateIssueRequest(string Title, string? Description, int BoardId);

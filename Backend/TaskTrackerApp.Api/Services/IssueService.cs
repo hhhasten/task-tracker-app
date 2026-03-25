@@ -1,0 +1,58 @@
+﻿using Microsoft.EntityFrameworkCore;
+using TaskTrackerApp.Api.Data;
+using TaskTrackerApp.Api.DTOs;
+using TaskTrackerApp.Api.Entities;
+using TaskTrackerApp.Api.Enums;
+using TaskTrackerApp.Api.Exceptions;
+
+namespace TaskTrackerApp.Api.Services;
+
+public partial class IssueService(AppDbContext context, ILogger<IssueService> logger) : IIssueService
+{
+    public async Task<IssueResponse> CreateIssueAsync(CreateIssueRequest request)
+    {
+        var boardExists = await context.Boards.AnyAsync(b => b.Id == request.BoardId);
+        if (!boardExists)
+            throw new NotFoundException($"Board with ID {request.BoardId} does not exists");
+
+        var issue = new Issue() {
+            Title = request.Title,
+            Description = request.Description ?? string.Empty,
+            BoardId = request.BoardId,
+            Status = IssueStatus.ToDo
+        };
+        
+        context.Issues.Add(issue);
+        await context.SaveChangesAsync();
+        LogIssueCreated(issue.Id, issue.Title, issue.BoardId);
+        
+        return MapIssueResponse(issue);
+    }
+    public async Task<IssueResponse> GetIssueAsync(int id)
+    {
+        var issue = await context.Issues.FindAsync(id);
+        if (issue is null)
+            throw new NotFoundException($"Issue with ID {id} does not exists");
+        
+        return MapIssueResponse(issue);
+    }
+    public async Task<List<IssueResponse>> GetIssuesOfBoardAsync(int boardId)
+    {
+        var boardExists = await context.Boards.AnyAsync(b => b.Id == boardId);
+        if (!boardExists)
+            throw new NotFoundException($"Board with ID {boardId} does not exist");
+        
+        return await context.Issues
+            .Where(i => i.BoardId == boardId)
+            .Select(i => new IssueResponse(i.Id, i.Title, i.Status.ToString()))
+            .ToListAsync();
+    }
+
+    [LoggerMessage(
+        Level = LogLevel.Debug,
+        Message = "Issue {id} \"{title}\" was created in board {boardId}")]
+    public partial void LogIssueCreated(int id, string title, int boardId);
+    
+    private static IssueResponse MapIssueResponse(Issue issue)
+        => new IssueResponse(issue.Id, issue.Title, issue.Status.ToString());
+}
