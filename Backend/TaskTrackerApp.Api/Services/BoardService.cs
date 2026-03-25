@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Serilog;
 using TaskTrackerApp.Api.Exceptions;
 using TaskTrackerApp.Api.Data;
 using TaskTrackerApp.Api.DTOs;
@@ -17,21 +18,16 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
         
         var board = new Board {
             Title = request.Title,
-            CreatorId = request.CreatorId
+            CreatorId = request.CreatorId,
+            Creator = creator
         };
         board.Issues.Add(new Issue { Title = "Touch some grass", Status = IssueStatus.ToDo });
 
         context.Boards.Add(board);
         await context.SaveChangesAsync();
         LogBoardCreated(board.Id, board.Title, board.CreatorId);
-        
-        return new BoardResponse(
-            board.Id,
-            board.Title,
-            board.Description,
-            creator.Username,
-            board.CreatorId,
-            board.Issues.Select(i => new IssueResponse(i.Id, i.Title, i.Status.ToString())).ToList());
+
+        return MapBoardResponse(board);
     }
     public async Task<List<BoardResponse>> GetAllBoardsAsync()
         => await context.Boards
@@ -54,13 +50,7 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
         if (board is null)
             throw new NotFoundException($"Board with id {id} does not exist");
 
-        return new BoardResponse(
-            board.Id,
-            board.Title,
-            board.Description,
-            board.Creator != null ? board.Creator.Username : "Guest",
-            board.CreatorId,
-            board.Issues.Select(i => new IssueResponse(i.Id, i.Title, i.Status.ToString())).ToList());
+        return MapBoardResponse(board);
     }
     
     public async Task DeleteBoardAsync(int id)
@@ -73,8 +63,31 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
         await context.SaveChangesAsync();
         LogBoardDeleted(board.Id, board.Title, board.CreatorId);
     }
+    public async Task<BoardResponse> UpdateBoardAsync(UpdateBoardRequest request)
+    {
+        var board = await context.Boards
+            .Include(b => b.Creator)
+            .Include(b => b.Issues)
+            .FirstOrDefaultAsync(b => b.Id == request.Id);
+        
+        if (board is null)
+            throw new NotFoundException($"Board with id {request.Id} does not exist");
 
+        var oldTitle = board.Title;
+        board.Title = request.Title;
+        board.Description = request.Description;
 
+        await context.SaveChangesAsync();
+        LogBoardUpdated(board.Id, oldTitle, board.CreatorId);
+
+        return MapBoardResponse(board);
+    }
+    
+    [LoggerMessage(
+        Level = LogLevel.Debug,
+        Message = "Board {boardId} \"{oldBoardTitle}\" was updated by user {creatorId}")]
+    public partial void LogBoardUpdated(int boardId, string oldBoardTitle, int creatorId);
+    
     [LoggerMessage(
         Level = LogLevel.Debug,
         Message = "Board {boardId} \"{boardTitle}\" was created by user {creatorId}")]
@@ -84,4 +97,14 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
         Level = LogLevel.Debug,
         Message = "Board {boardId} \"{boardTitle}\" was deleted by user {creatorId}")]
     public partial void LogBoardDeleted(int boardId, string boardTitle, int creatorId);
+    
+    
+    static BoardResponse MapBoardResponse(Board board) 
+        => new BoardResponse(
+            board.Id,
+            board.Title,
+            board.Description,
+            board.Creator != null ? board.Creator.Username : "Guest",
+            board.CreatorId,
+            board.Issues.Select(i => new IssueResponse(i.Id, i.Title, i.Status.ToString())).ToList());
 }

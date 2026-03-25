@@ -9,6 +9,7 @@ namespace TaskTrackerApp.Api.Controllers;
 [Route("api/[controller]")]
 public class BoardsController(IBoardService service) : ControllerBase
 {
+    // TODO implement status code 201 except of 200 in return
     /// <summary>
     /// Creating new Kanban Board, also creates one example task
     /// </summary>
@@ -16,7 +17,7 @@ public class BoardsController(IBoardService service) : ControllerBase
     /// <returns>Board with specified ID</returns>
     [HttpPost]
     [ProducesResponseType(typeof(BoardResponse), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(BoardResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> CreateNewBoardAsync(CreateBoardRequest request)
         => Ok(await service.CreateBoardAsync(request));
 
@@ -52,5 +53,23 @@ public class BoardsController(IBoardService service) : ControllerBase
     {
         await service.DeleteBoardAsync(id);
         return NoContent();
+    }
+
+    /// <summary>
+    /// Updates the whole board
+    /// </summary>
+    /// <param name="id">ID of the board to update</param>
+    /// <param name="request">New Board request</param>
+    /// <returns></returns>
+    [HttpPut("{id:int}")]
+    [ProducesResponseType(typeof(BoardResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateBoardAsync(int id, [FromBody] UpdateBoardRequest request)
+    {
+        if (id != request.Id)
+            return BadRequest("ID in the URL does not match the ID in the request body.");
+
+        return Ok(await service.UpdateBoardAsync(request));
     }
 }

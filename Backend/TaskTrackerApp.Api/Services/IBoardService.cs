@@ -8,4 +8,5 @@ public interface IBoardService
     Task<List<BoardResponse>> GetAllBoardsAsync();
     Task<BoardResponse> GetBoardAsync(int id);
     Task DeleteBoardAsync(int id);
+    Task<BoardResponse> UpdateBoardAsync(UpdateBoardRequest request);
 }
