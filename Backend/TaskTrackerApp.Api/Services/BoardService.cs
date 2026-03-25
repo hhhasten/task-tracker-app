@@ -44,9 +44,44 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
                 b.Issues.Select(i => new IssueResponse(i.Id, i.Title, i.Status.ToString())).ToList()
             )).ToListAsync();
     
+    public async Task<BoardResponse> GetBoardAsync(int id)
+    {
+        var board = await context.Boards
+            .Include(b => b.Creator)
+            .Include(b => b.Issues)
+            .FirstOrDefaultAsync(b => b.Id == id);
+        
+        if (board is null)
+            throw new NotFoundException($"Board with id {id} does not exist");
+
+        return new BoardResponse(
+            board.Id,
+            board.Title,
+            board.Description,
+            board.Creator != null ? board.Creator.Username : "Guest",
+            board.CreatorId,
+            board.Issues.Select(i => new IssueResponse(i.Id, i.Title, i.Status.ToString())).ToList());
+    }
     
+    public async Task DeleteBoardAsync(int id)
+    {
+        var board = await context.Boards.FindAsync(id);
+        if (board is null)
+            throw new NotFoundException($"Board with id {id} does not exist");
+
+        context.Boards.Remove(board);
+        await context.SaveChangesAsync();
+        LogBoardDeleted(board.Id, board.Title, board.CreatorId);
+    }
+
+
     [LoggerMessage(
         Level = LogLevel.Debug,
         Message = "Board {boardId} \"{boardTitle}\" was created by user {creatorId}")]
     public partial void LogBoardCreated(int boardId, string boardTitle, int creatorId);
+    
+    [LoggerMessage(
+        Level = LogLevel.Debug,
+        Message = "Board {boardId} \"{boardTitle}\" was deleted by user {creatorId}")]
+    public partial void LogBoardDeleted(int boardId, string boardTitle, int creatorId);
 }
