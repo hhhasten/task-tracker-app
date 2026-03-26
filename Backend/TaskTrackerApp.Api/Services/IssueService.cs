@@ -61,14 +61,32 @@ public partial class IssueService(AppDbContext context, ILogger<IssueService> lo
         LogIssueDeleted(issue.Id, issue.Title, issue.BoardId);
     }
     
-    public Task<IssueResponse> UpdateAsync(int id, UpdateIssueRequest request)
+    public async Task<IssueResponse> UpdateAsync(int id, UpdateIssueRequest request)
     {
-        throw new NotImplementedException();
+        var issue = await context.Issues.FindAsync(id);
+        if (issue is null)
+            throw new NotFoundException($"Issue with ID {id} does not exist");
+
+        issue.Title = request.Title;
+        issue.Description = request.Description;
+        issue.Status = request.Status;
+        
+        await context.SaveChangesAsync();
+
+        return MapIssueResponse(issue);
     }
     
-    public Task<IssueResponse> MoveAsync(int id, MoveIssueRequest request)
+    public async Task<IssueResponse> MoveAsync(int id, MoveIssueRequest request)
     {
-        throw new NotImplementedException();
+        var issue = await context.Issues.FindAsync(id);
+        if (issue is null)
+            throw new NotFoundException($"Issue with ID {id} does not exist");
+
+        issue.Status = request.NewStatus;
+
+        await context.SaveChangesAsync();
+        
+        return MapIssueResponse(issue);
     }
 
     [LoggerMessage(
