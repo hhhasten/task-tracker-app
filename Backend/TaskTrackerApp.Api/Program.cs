@@ -22,6 +22,7 @@ builder.Services.AddDbContext<AppDbContext>(options => options
     .UseNpgsql(connectionString));
 
 builder.Services.AddScoped<IBoardService, BoardService>();
+builder.Services.AddScoped<IIssueService, IssueService>();
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
 
