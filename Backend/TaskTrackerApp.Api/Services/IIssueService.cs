@@ -4,8 +4,8 @@ namespace TaskTrackerApp.Api.Services;
 
 public interface IIssueService
 {
-    Task<IssueResponse> CreateIssueAsync(CreateIssueRequest request);
-    Task<IssueResponse> GetIssueAsync(int id);
-    Task<List<IssueResponse>> GetIssuesOfBoardAsync(int boardId);
-    Task DeleteIssueAsync(int id);
+    Task<IssueResponse> CreateAsync(CreateIssueRequest request);
+    Task<IssueResponse> GetAsync(int id);
+    Task<List<IssueResponse>> GetByBoardIdAsync(int boardId);
+    Task DeleteAsync(int id);
 }

@@ -16,10 +16,10 @@ public class IssuesController(IIssueService service) : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(IssueResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> CreateIssueAsync(CreateIssueRequest request)
+    public async Task<IActionResult> CreateAsync(CreateIssueRequest request)
     {
-        var createdIssue = await service.CreateIssueAsync(request);
-        return CreatedAtRoute(nameof(GetIssueAsync), new { id = createdIssue.Id }, createdIssue);
+        var createdIssue = await service.CreateAsync(request);
+        return CreatedAtRoute("GetIssueById", new { id = createdIssue.Id }, createdIssue);
     }
 
     /// <summary>
@@ -27,11 +27,11 @@ public class IssuesController(IIssueService service) : ControllerBase
     /// </summary>
     /// <param name="id">Issue ID</param>
     /// <returns>Issue data</returns>
-    [HttpGet("{id:int}", Name = nameof(GetIssueAsync))]
+    [HttpGet("{id:int}", Name = "GetIssueById")]
     [ProducesResponseType(typeof(IssueResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetIssueAsync(int id)
-        => Ok(await service.GetIssueAsync(id));
+    public async Task<IActionResult> GetAsync(int id)
+        => Ok(await service.GetAsync(id));
 
     /// <summary>
     /// Gets all issues from specified board ID
@@ -40,8 +40,8 @@ public class IssuesController(IIssueService service) : ControllerBase
     /// <returns>All issues of the board</returns>
     [HttpGet("/api/boards/{boardId:int}/issues")]
     [ProducesResponseType(typeof(IEnumerable<IssueResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetIssuesOfBoardAsync(int boardId)
-        => Ok(await service.GetIssuesOfBoardAsync(boardId));
+    public async Task<IActionResult> GetByBoardIdAsync(int boardId)
+        => Ok(await service.GetByBoardIdAsync(boardId));
 
     /// <summary>
     /// Deletes Issue by ID
@@ -51,9 +51,9 @@ public class IssuesController(IIssueService service) : ControllerBase
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteIssueAsync(int id)
+    public async Task<IActionResult> DeleteAsync(int id)
     {
-        await service.DeleteIssueAsync(id);
+        await service.DeleteAsync(id);
         return NoContent();
     } 
 }

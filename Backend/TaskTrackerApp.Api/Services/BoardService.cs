@@ -10,7 +10,7 @@ namespace TaskTrackerApp.Api.Services;
 
 public partial class BoardService(AppDbContext context, ILogger<BoardService> logger) : IBoardService
 {
-    public async Task<BoardResponse> CreateBoardAsync(CreateBoardRequest request)
+    public async Task<BoardResponse> CreateAsync(CreateBoardRequest request)
     {   
         var creator = await context.Creators.FindAsync(request.CreatorId);
         if (creator is null)
@@ -29,7 +29,7 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
 
         return MapBoardResponse(board);
     }
-    public async Task<List<BoardResponse>> GetAllBoardsAsync()
+    public async Task<List<BoardResponse>> GetAllAsync()
         => await context.Boards
             .Select(b => new BoardResponse(
                 b.Id, 
@@ -40,7 +40,7 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
                 b.Issues.Select(i => new IssueResponse(i.Id, i.Title, i.Description, i.Status.ToString())).ToList()
             )).ToListAsync();
     
-    public async Task<BoardResponse> GetBoardAsync(int id)
+    public async Task<BoardResponse> GetAsync(int id)
     {
         var board = await context.Boards
             .Include(b => b.Creator)
@@ -53,7 +53,7 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
         return MapBoardResponse(board);
     }
     
-    public async Task DeleteBoardAsync(int id)
+    public async Task DeleteAsync(int id)
     {
         var board = await context.Boards.FindAsync(id);
         if (board is null)
@@ -63,7 +63,7 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
         await context.SaveChangesAsync();
         LogBoardDeleted(board.Id, board.Title, board.CreatorId);
     }
-    public async Task<BoardResponse> UpdateBoardAsync(UpdateBoardRequest request)
+    public async Task<BoardResponse> UpdateAsync(UpdateBoardRequest request)
     {
         var board = await context.Boards
             .Include(b => b.Creator)

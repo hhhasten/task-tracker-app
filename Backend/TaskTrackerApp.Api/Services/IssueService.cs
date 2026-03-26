@@ -9,7 +9,7 @@ namespace TaskTrackerApp.Api.Services;
 
 public partial class IssueService(AppDbContext context, ILogger<IssueService> logger) : IIssueService
 {
-    public async Task<IssueResponse> CreateIssueAsync(CreateIssueRequest request)
+    public async Task<IssueResponse> CreateAsync(CreateIssueRequest request)
     {
         var boardExists = await context.Boards.AnyAsync(b => b.Id == request.BoardId);
         if (!boardExists)
@@ -28,7 +28,7 @@ public partial class IssueService(AppDbContext context, ILogger<IssueService> lo
         
         return MapIssueResponse(issue);
     }
-    public async Task<IssueResponse> GetIssueAsync(int id)
+    public async Task<IssueResponse> GetAsync(int id)
     {
         var issue = await context.Issues.FindAsync(id);
         if (issue is null)
@@ -36,7 +36,7 @@ public partial class IssueService(AppDbContext context, ILogger<IssueService> lo
         
         return MapIssueResponse(issue);
     }
-    public async Task<List<IssueResponse>> GetIssuesOfBoardAsync(int boardId)
+    public async Task<List<IssueResponse>> GetByBoardIdAsync(int boardId)
     {
         var boardExists = await context.Boards.AnyAsync(b => b.Id == boardId);
         if (!boardExists)
@@ -47,7 +47,7 @@ public partial class IssueService(AppDbContext context, ILogger<IssueService> lo
             .Select(i => new IssueResponse(i.Id, i.Title, i.Description, i.Status.ToString()))
             .ToListAsync();
     }
-    public async Task DeleteIssueAsync(int id)
+    public async Task DeleteAsync(int id)
     {
         var issue = await context.Issues.FindAsync(id);
         if (issue is null)

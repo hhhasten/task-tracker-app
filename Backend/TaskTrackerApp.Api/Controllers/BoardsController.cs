@@ -17,10 +17,10 @@ public class BoardsController(IBoardService service) : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(BoardResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> CreateNewBoardAsync(CreateBoardRequest request)
+    public async Task<IActionResult> CreateAsync(CreateBoardRequest request)
     {
-        var board = await service.CreateBoardAsync(request);
-        return CreatedAtRoute(nameof(GetBoardAsync), new {id = board.Id}, board);
+        var board = await service.CreateAsync(request);
+        return CreatedAtRoute("GetBoardById", new {id = board.Id}, board);
     }
 
     /// <summary>
@@ -29,19 +29,19 @@ public class BoardsController(IBoardService service) : ControllerBase
     /// <returns>All boards data</returns>
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<BoardResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAllBoardsAsync()
-        => Ok(await service.GetAllBoardsAsync());
+    public async Task<IActionResult> GetAllAsync()
+        => Ok(await service.GetAllAsync());
 
     /// <summary>
     /// Get the Kanban Board from database by its ID
     /// </summary>
     /// <param name="id">ID of the board to get</param>
     /// <returns>Board data</returns>
-    [HttpGet("{id:int}", Name = nameof(GetBoardAsync))]
+    [HttpGet("{id:int}", Name = "GetBoardById")]
     [ProducesResponseType(typeof(BoardResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetBoardAsync(int id)
-        => Ok(await service.GetBoardAsync(id));
+    public async Task<IActionResult> GetAsync(int id)
+        => Ok(await service.GetAsync(id));
 
     /// <summary>
     /// Deletes the Kanban Board from database by its ID
@@ -51,9 +51,9 @@ public class BoardsController(IBoardService service) : ControllerBase
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteBoardAsync(int id)
+    public async Task<IActionResult> DeleteAsync(int id)
     {
-        await service.DeleteBoardAsync(id);
+        await service.DeleteAsync(id);
         return NoContent();
     }
 
@@ -67,11 +67,11 @@ public class BoardsController(IBoardService service) : ControllerBase
     [ProducesResponseType(typeof(BoardResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateBoardAsync(int id, [FromBody] UpdateBoardRequest request)
+    public async Task<IActionResult> UpdateAsync(int id, [FromBody] UpdateBoardRequest request)
     {
         if (id != request.Id)
             return BadRequest("ID in the URL does not match the ID in the request body.");
 
-        return Ok(await service.UpdateBoardAsync(request));
+        return Ok(await service.UpdateAsync(request));
     }
 }
