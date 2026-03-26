@@ -55,5 +55,29 @@ public class IssuesController(IIssueService service) : ControllerBase
     {
         await service.DeleteAsync(id);
         return NoContent();
-    } 
+    }
+
+    /// <summary>
+    /// Updates information about Issue
+    /// </summary>
+    /// <param name="id">Issue ID</param>
+    /// <param name="request">Update Issue Request DTO</param>
+    /// <returns>Updated Issue Response</returns>
+    [HttpPut("{id:int}")]
+    [ProducesResponseType(typeof(IssueResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateAsync(int id, UpdateIssueRequest request) 
+        => Ok(await service.UpdateAsync(id, request));
+    
+    /// <summary>
+    /// Changes issue status (Moves issue to specified column)
+    /// </summary>
+    /// <param name="id">Issue ID</param>
+    /// <param name="request">Move Issue Request DTO</param>
+    /// <returns>Updated Issue Response</returns>
+    [HttpPatch("{id:int}/status")]
+    [ProducesResponseType(typeof(IssueResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> MoveAsync(int id, MoveIssueRequest request)
+        => Ok(await service.MoveAsync(id, request));
 }

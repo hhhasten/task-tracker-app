@@ -1,5 +1,6 @@
-﻿using TaskTrackerApp.Api.Enums;
+﻿using System.ComponentModel.DataAnnotations;
+using TaskTrackerApp.Api.Enums;
 
 namespace TaskTrackerApp.Api.DTOs;
 
-public record MoveIssueRequest(IssueStatus NewStatus);
+public record MoveIssueRequest([EnumDataType(typeof(IssueStatus))] IssueStatus NewStatus);
