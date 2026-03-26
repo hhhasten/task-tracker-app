@@ -8,4 +8,6 @@ public interface IIssueService
     Task<IssueResponse> GetAsync(int id);
     Task<List<IssueResponse>> GetByBoardIdAsync(int boardId);
     Task DeleteAsync(int id);
+    Task<IssueResponse> UpdateAsync(int id, UpdateIssueRequest request);
+    Task<IssueResponse> MoveAsync(int id, MoveIssueRequest request);
 }

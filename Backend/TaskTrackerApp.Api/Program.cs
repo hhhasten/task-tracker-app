@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Serilog;
@@ -24,7 +25,10 @@ builder.Services.AddDbContext<AppDbContext>(options => options
 builder.Services.AddScoped<IBoardService, BoardService>();
 builder.Services.AddScoped<IIssueService, IssueService>();
 builder.Services.AddOpenApi();
-builder.Services.AddControllers();
+
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions
+        .Converters.Add(new JsonStringEnumConverter()));
 
 var app = builder.Build();
 

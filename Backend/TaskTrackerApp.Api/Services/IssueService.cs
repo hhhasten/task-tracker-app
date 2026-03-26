@@ -57,7 +57,15 @@ public partial class IssueService(AppDbContext context, ILogger<IssueService> lo
         await context.SaveChangesAsync();
         LogIssueDeleted(issue.Id, issue.Title, issue.BoardId);
     }
-    
+    public Task<IssueResponse> UpdateAsync(int id, UpdateIssueRequest request)
+    {
+        throw new NotImplementedException();
+    }
+    public Task<IssueResponse> MoveAsync(int id, MoveIssueRequest request)
+    {
+        throw new NotImplementedException();
+    }
+
     [LoggerMessage(
         Level = LogLevel.Debug,
         Message = "Issue {id} \"{title}\" was deleted successfully from board {boardId}")]
