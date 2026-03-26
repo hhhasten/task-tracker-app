@@ -37,7 +37,7 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
                 b.Description, 
                 b.Creator != null ? b.Creator.Username : "Guest", 
                 b.CreatorId,
-                b.Issues.Select(i => new IssueResponse(i.Id, i.Title, i.Status.ToString())).ToList()
+                b.Issues.Select(i => new IssueResponse(i.Id, i.Title, i.Description, i.Status.ToString())).ToList()
             )).ToListAsync();
     
     public async Task<BoardResponse> GetBoardAsync(int id)
@@ -106,5 +106,5 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
             board.Description,
             board.Creator != null ? board.Creator.Username : "Guest",
             board.CreatorId,
-            board.Issues.Select(i => new IssueResponse(i.Id, i.Title, i.Status.ToString())).ToList());
+            board.Issues.Select(i => new IssueResponse(i.Id, i.Title, i.Description, i.Status.ToString())).ToList());
 }

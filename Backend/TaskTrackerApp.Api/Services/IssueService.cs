@@ -44,7 +44,7 @@ public partial class IssueService(AppDbContext context, ILogger<IssueService> lo
         
         return await context.Issues
             .Where(i => i.BoardId == boardId)
-            .Select(i => new IssueResponse(i.Id, i.Title, i.Status.ToString()))
+            .Select(i => new IssueResponse(i.Id, i.Title, i.Description, i.Status.ToString()))
             .ToListAsync();
     }
     public async Task DeleteIssueAsync(int id)
@@ -69,5 +69,5 @@ public partial class IssueService(AppDbContext context, ILogger<IssueService> lo
     public partial void LogIssueCreated(int id, string title, int boardId);
     
     private static IssueResponse MapIssueResponse(Issue issue)
-        => new IssueResponse(issue.Id, issue.Title, issue.Status.ToString());
+        => new IssueResponse(issue.Id, issue.Title, issue.Description, issue.Status.ToString());
 }
