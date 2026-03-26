@@ -29,6 +29,7 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
 
         return MapBoardResponse(board);
     }
+    
     public async Task<List<BoardResponse>> GetAllAsync()
         => await context.Boards
             .Select(b => new BoardResponse(
@@ -63,6 +64,7 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
         await context.SaveChangesAsync();
         LogBoardDeleted(board.Id, board.Title, board.CreatorId);
     }
+    
     public async Task<BoardResponse> UpdateAsync(UpdateBoardRequest request)
     {
         var board = await context.Boards
