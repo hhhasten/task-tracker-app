@@ -8,7 +8,6 @@ namespace TaskTrackerApp.Api.Controllers;
 [Route("api/[controller]")]
 public class IssuesController(IIssueService service) : ControllerBase
 {
-    // TODO implement status code 201 except of 200 in return
     /// <summary>
     /// Creates new issue
     /// </summary>

@@ -9,7 +9,6 @@ namespace TaskTrackerApp.Api.Controllers;
 [Route("api/[controller]")]
 public class BoardsController(IBoardService service) : ControllerBase
 {
-    // TODO implement status code 201 except of 200 in return
     /// <summary>
     /// Creating new Kanban Board, also creates one example task
     /// </summary>
@@ -19,7 +18,10 @@ public class BoardsController(IBoardService service) : ControllerBase
     [ProducesResponseType(typeof(BoardResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> CreateNewBoardAsync(CreateBoardRequest request)
-        => Ok(await service.CreateBoardAsync(request));
+    {
+        var board = await service.CreateBoardAsync(request);
+        return CreatedAtRoute(nameof(GetBoardAsync), new {id = board.Id}, board);
+    }
 
     /// <summary>
     /// Get all Kanban Boards from database
@@ -35,7 +37,7 @@ public class BoardsController(IBoardService service) : ControllerBase
     /// </summary>
     /// <param name="id">ID of the board to get</param>
     /// <returns>Board data</returns>
-    [HttpGet("{id:int}")]
+    [HttpGet("{id:int}", Name = nameof(GetBoardAsync))]
     [ProducesResponseType(typeof(BoardResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetBoardAsync(int id)
