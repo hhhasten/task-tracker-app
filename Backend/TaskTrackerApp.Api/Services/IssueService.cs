@@ -47,7 +47,22 @@ public partial class IssueService(AppDbContext context, ILogger<IssueService> lo
             .Select(i => new IssueResponse(i.Id, i.Title, i.Status.ToString()))
             .ToListAsync();
     }
+    public async Task DeleteIssueAsync(int id)
+    {
+        var issue = await context.Issues.FindAsync(id);
+        if (issue is null)
+            throw new NotFoundException($"Issue with ID {id} does not exist");
 
+        context.Issues.Remove(issue);
+        await context.SaveChangesAsync();
+        LogIssueDeleted(issue.Id, issue.Title, issue.BoardId);
+    }
+    
+    [LoggerMessage(
+        Level = LogLevel.Debug,
+        Message = "Issue {id} \"{title}\" was deleted successfully from board {boardId}")]
+    public partial void LogIssueDeleted(int id, string title, int boardId);
+    
     [LoggerMessage(
         Level = LogLevel.Debug,
         Message = "Issue {id} \"{title}\" was created in board {boardId}")]
