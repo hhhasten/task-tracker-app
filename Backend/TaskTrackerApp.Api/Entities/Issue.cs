@@ -10,6 +10,8 @@ public class Issue
     
     public IssueStatus Status { get; set; }
     
+    public double Order { get; set; }
+    
     public int BoardId { get; set; }
     public Board? Board { get; set; }
 }

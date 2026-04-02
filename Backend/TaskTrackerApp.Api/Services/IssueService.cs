@@ -15,11 +15,17 @@ public partial class IssueService(AppDbContext context, ILogger<IssueService> lo
         if (!boardExists)
             throw new NotFoundException($"Board with ID {request.BoardId} does not exists");
 
+        var maxOrder = await context.Issues
+            .Where(i => i.BoardId == request.BoardId)
+            .Select(i => (double?)i.Order)
+            .MaxAsync() ?? 0.0;
+
         var issue = new Issue() {
             Title = request.Title,
             Description = request.Description ?? string.Empty,
             BoardId = request.BoardId,
-            Status = IssueStatus.ToDo
+            Status = IssueStatus.ToDo,
+            Order = maxOrder + 1000.0
         };
         
         context.Issues.Add(issue);
@@ -46,7 +52,8 @@ public partial class IssueService(AppDbContext context, ILogger<IssueService> lo
         
         return await context.Issues
             .Where(i => i.BoardId == boardId)
-            .Select(i => new IssueResponse(i.Id, i.Title, i.Description, i.Status.ToString()))
+            .OrderBy(i => i.Order)
+            .Select(i => new IssueResponse(i.Id, i.Title, i.Description, i.Status.ToString(), i.Order))
             .ToListAsync();
     }
     
@@ -82,6 +89,14 @@ public partial class IssueService(AppDbContext context, ILogger<IssueService> lo
         if (issue is null)
             throw new NotFoundException($"Issue with ID {id} does not exist");
 
+        double newOrder = ( request.PrevOrder, request.NextOrder ) switch {
+            (null, {} next) => next / 2.0,
+            ({} prev, null) => prev + 1000.0,
+            (null, null) => 1000.0,
+            ({} prev, {} next) => (prev + next) / 2.0
+        };
+
+        issue.Order = newOrder;
         issue.Status = request.NewStatus;
 
         await context.SaveChangesAsync();
@@ -100,5 +115,5 @@ public partial class IssueService(AppDbContext context, ILogger<IssueService> lo
     public partial void LogIssueCreated(int id, string title, int boardId);
     
     private static IssueResponse MapIssueResponse(Issue issue)
-        => new IssueResponse(issue.Id, issue.Title, issue.Description, issue.Status.ToString());
+        => new IssueResponse(issue.Id, issue.Title, issue.Description, issue.Status.ToString(), issue.Order);
 }

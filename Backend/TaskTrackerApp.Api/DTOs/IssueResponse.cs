@@ -4,4 +4,5 @@ public record IssueResponse(
     int Id,
     string Title,
     string Description,
-    string Status);
+    string Status,
+    double Order);
