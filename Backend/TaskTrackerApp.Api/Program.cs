@@ -22,6 +22,13 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
 builder.Services.AddDbContext<AppDbContext>(options => options
     .UseNpgsql(connectionString));
 
+builder.Services.AddCors(options => 
+    options.AddPolicy("ReactPolicy", policy => 
+        policy
+        .WithOrigins("http://localhost:3000")
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
+
 builder.Services.AddScoped<IBoardService, BoardService>();
 builder.Services.AddScoped<IIssueService, IssueService>();
 builder.Services.AddOpenApi();
@@ -33,6 +40,8 @@ builder.Services.AddControllers()
 var app = builder.Build();
 
 app.UseMiddleware<GlobalExceptionMiddleware>();
+
+app.UseCors("ReactPolicy");
 
 if (app.Environment.IsDevelopment())
 {
