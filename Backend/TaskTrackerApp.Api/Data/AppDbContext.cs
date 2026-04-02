@@ -5,7 +5,7 @@ namespace TaskTrackerApp.Api.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
-    public DbSet<Creator> Creators { get; set; }
+    public DbSet<User> Users { get; set; }
     public DbSet<Board> Boards { get; set; }
     public DbSet<Issue> Issues { get; set; }
 
@@ -44,12 +44,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                 .HasMaxLength(200);
         });
 
-        modelBuilder.Entity<Creator>(entity =>
+        modelBuilder.Entity<User>(entity =>
         {
             entity
                 .HasMany(c => c.Boards)
-                .WithOne(p => p.Creator)
-                .HasForeignKey(p => p.CreatorId)
+                .WithOne(p => p.User)
+                .HasForeignKey(p => p.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

@@ -12,20 +12,20 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
 {
     public async Task<BoardResponse> CreateAsync(CreateBoardRequest request)
     {   
-        var creator = await context.Creators.FindAsync(request.CreatorId);
+        var creator = await context.Users.FindAsync(request.UserId);
         if (creator is null)
-            throw new NotFoundException($"User with id {request.CreatorId} does not exist");
+            throw new NotFoundException($"User with id {request.UserId} does not exist");
         
         var board = new Board {
             Title = request.Title,
-            CreatorId = request.CreatorId,
-            Creator = creator
+            UserId = request.UserId,
+            User = creator
         };
         board.Issues.Add(new Issue { Title = "Touch some grass", Status = IssueStatus.ToDo });
 
         context.Boards.Add(board);
         await context.SaveChangesAsync();
-        LogBoardCreated(board.Id, board.Title, board.CreatorId);
+        LogBoardCreated(board.Id, board.Title, board.UserId);
 
         return MapBoardResponse(board);
     }
@@ -36,8 +36,8 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
                 b.Id, 
                 b.Title, 
                 b.Description, 
-                b.Creator != null ? b.Creator.Username : "Guest", 
-                b.CreatorId,
+                b.User != null ? b.User.Username : "Guest", 
+                b.UserId,
                 b.Issues
                     .OrderBy(i => i.Order)
                     .Select(i => new IssueResponse(i.Id, i.Title, i.Description, i.Status.ToString(), i.Order))
@@ -47,7 +47,7 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
     public async Task<BoardResponse> GetAsync(int id)
     {
         var board = await context.Boards
-            .Include(b => b.Creator)
+            .Include(b => b.User)
             .Include(b => b.Issues)
             .FirstOrDefaultAsync(b => b.Id == id);
         
@@ -65,13 +65,13 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
 
         context.Boards.Remove(board);
         await context.SaveChangesAsync();
-        LogBoardDeleted(board.Id, board.Title, board.CreatorId);
+        LogBoardDeleted(board.Id, board.Title, board.UserId);
     }
     
     public async Task<BoardResponse> UpdateAsync(UpdateBoardRequest request)
     {
         var board = await context.Boards
-            .Include(b => b.Creator)
+            .Include(b => b.User)
             .Include(b => b.Issues)
             .FirstOrDefaultAsync(b => b.Id == request.Id);
         
@@ -83,7 +83,7 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
         board.Description = request.Description;
 
         await context.SaveChangesAsync();
-        LogBoardUpdated(board.Id, oldTitle, board.CreatorId);
+        LogBoardUpdated(board.Id, oldTitle, board.UserId);
 
         return MapBoardResponse(board);
     }
@@ -109,7 +109,7 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
             board.Id,
             board.Title,
             board.Description,
-            board.Creator != null ? board.Creator.Username : "Guest",
-            board.CreatorId,
+            board.User != null ? board.User.Username : "Guest",
+            board.UserId,
             board.Issues.Select(i => new IssueResponse(i.Id, i.Title, i.Description, i.Status.ToString(), i.Order)).OrderBy(i => i.Order).ToList());
 }

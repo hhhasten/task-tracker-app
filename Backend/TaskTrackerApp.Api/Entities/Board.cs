@@ -8,6 +8,6 @@ public class Board
 
     public List<Issue> Issues { get; set; } = [];
     
-    public int CreatorId { get; set; }
-    public Creator? Creator { get; set; }
+    public int UserId { get; set; }
+    public User? User { get; set; }
 }

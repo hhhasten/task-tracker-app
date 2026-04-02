@@ -3,5 +3,5 @@
 public record BoardResponse(
     int Id, 
     string Title, string Description, 
-    string CreatorUsername, int CreatorId,
+    string Username, int UserId,
     List<IssueResponse> Issues);
