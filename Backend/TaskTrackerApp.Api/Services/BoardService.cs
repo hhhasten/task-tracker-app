@@ -111,5 +111,5 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
             board.Description,
             board.Creator != null ? board.Creator.Username : "Guest",
             board.CreatorId,
-            board.Issues.Select(i => new IssueResponse(i.Id, i.Title, i.Description, i.Status.ToString(), i.Order)).ToList());
+            board.Issues.Select(i => new IssueResponse(i.Id, i.Title, i.Description, i.Status.ToString(), i.Order)).OrderBy(i => i.Order).ToList());
 }
