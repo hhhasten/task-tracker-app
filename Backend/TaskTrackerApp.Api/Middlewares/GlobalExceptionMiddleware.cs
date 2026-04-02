@@ -16,10 +16,18 @@ public class GlobalExceptionMiddleware(RequestDelegate next, ILogger<GlobalExcep
             
             switch (e)
             {
+                // 404
                 case NotFoundException: 
                     context.Response.StatusCode = 404;
                     await context.Response.WriteAsJsonAsync(new { error = e.Message });
                     break;
+                // 409
+                case ConflictException: 
+                    context.Response.StatusCode = 409;
+                    await context.Response.WriteAsJsonAsync(new { error = e.Message });
+                    break;
+                
+                // 500
                 default: 
                     context.Response.StatusCode = 500;
                     logger.LogError("Unexpected error occured while processing the request");
