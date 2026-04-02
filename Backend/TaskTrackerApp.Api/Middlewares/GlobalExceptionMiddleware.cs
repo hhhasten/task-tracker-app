@@ -26,6 +26,11 @@ public class GlobalExceptionMiddleware(RequestDelegate next, ILogger<GlobalExcep
                     context.Response.StatusCode = 409;
                     await context.Response.WriteAsJsonAsync(new { error = e.Message });
                     break;
+                // 401
+                case UnauthorizedException: 
+                    context.Response.StatusCode = 401;
+                    await context.Response.WriteAsJsonAsync(new { error = e.Message });
+                    break;
                 
                 // 500
                 default: 

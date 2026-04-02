@@ -1,4 +1,8 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using TaskTrackerApp.Api.Data;
 using TaskTrackerApp.Api.DTOs;
 using TaskTrackerApp.Api.Entities;
@@ -6,7 +10,7 @@ using TaskTrackerApp.Api.Exceptions;
 
 namespace TaskTrackerApp.Api.Services;
 
-public partial class AuthService(AppDbContext context, ILogger<AuthService> logger) : IAuthService
+public partial class AuthService(AppDbContext context, ILogger<AuthService> logger, IConfiguration configuration) : IAuthService
 {
     public async Task<int> RegisterAsync(RegisterRequest request)
     {
@@ -33,7 +37,31 @@ public partial class AuthService(AppDbContext context, ILogger<AuthService> logg
     }
     public async Task<string> LoginAsync(LoginRequest request)
     {
-        throw new NotImplementedException();
+        var user = await context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
+        
+        if (user is null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
+        {
+            throw new UnauthorizedException("User with this email does not exist");
+        }
+
+        var secretKey = configuration["JwtSettings:SecretKey"];
+        var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey!));
+        var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
+
+        List<Claim> claims = [
+            new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            new Claim(JwtRegisteredClaimNames.Email, user.Email),
+            new Claim("username", user.Username)
+        ];
+
+        var token = new JwtSecurityToken(
+            issuer: configuration["JwtSettings:Issuer"],
+            audience: configuration["JwtSettings:Audience"],
+            claims: claims,
+            expires: DateTime.UtcNow.AddMinutes(double.Parse(configuration["JwtSettings:ExpiryMinutes"]!)),
+            signingCredentials: credentials);
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
     }
     
     [LoggerMessage(

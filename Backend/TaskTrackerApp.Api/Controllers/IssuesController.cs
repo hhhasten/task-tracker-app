@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using TaskTrackerApp.Api.DTOs;
 using TaskTrackerApp.Api.Services;
 
 namespace TaskTrackerApp.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class IssuesController(IIssueService service) : ControllerBase
 {
