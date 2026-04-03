@@ -10,15 +10,15 @@ namespace TaskTrackerApp.Api.Services;
 
 public partial class BoardService(AppDbContext context, ILogger<BoardService> logger) : IBoardService
 {
-    public async Task<BoardResponse> CreateAsync(CreateBoardRequest request)
+    public async Task<BoardResponse> CreateAsync(CreateBoardRequest request, int userId)
     {   
-        var creator = await context.Users.FindAsync(request.UserId);
+        var creator = await context.Users.FindAsync(userId);
         if (creator is null)
-            throw new NotFoundException($"User with id {request.UserId} does not exist");
+            throw new NotFoundException($"User with id {userId} does not exist");
         
         var board = new Board {
             Title = request.Title,
-            UserId = request.UserId,
+            UserId = userId,
             User = creator
         };
         board.Issues.Add(new Issue { Title = "Touch some grass", Status = IssueStatus.ToDo });

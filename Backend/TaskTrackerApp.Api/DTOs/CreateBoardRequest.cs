@@ -1,3 +1,3 @@
 ﻿namespace TaskTrackerApp.Api.DTOs;
 
-public record CreateBoardRequest(string Title, int UserId);
+public record CreateBoardRequest(string Title);

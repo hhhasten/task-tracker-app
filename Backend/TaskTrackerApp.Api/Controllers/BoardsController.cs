@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TaskTrackerApp.Api.DTOs;
 using TaskTrackerApp.Api.Services;
@@ -20,7 +21,10 @@ public class BoardsController(IBoardService service) : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> CreateAsync(CreateBoardRequest request)
     {
-        var board = await service.CreateAsync(request);
+        var userId = int.Parse(
+            User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        
+        var board = await service.CreateAsync(request, userId);
         return CreatedAtRoute("GetBoardById", new {id = board.Id}, board);
     }
 
