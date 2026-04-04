@@ -10,6 +10,9 @@
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_HTTP_PORTS=8080
       - ConnectionStrings__Default-PostgreSQL=Host=db;Port=5432;Database=task_db;Username=postgres;Password=1234
+      - JwtSettings__SecretKey=CHANGE_ME_SUPER_SECRET_KEY_FOR_LOCAL_DEV_ONLY
+      - JwtSettings__Issuer=TaskTrackerApi
+      - JwtSettings__Audience=TaskTrackerClient
     depends_on:
       db:
         condition: service_healthy
