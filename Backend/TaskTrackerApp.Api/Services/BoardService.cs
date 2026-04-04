@@ -1,5 +1,4 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Serilog;
 using TaskTrackerApp.Api.Exceptions;
 using TaskTrackerApp.Api.Data;
 using TaskTrackerApp.Api.DTOs;
@@ -45,39 +44,24 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
                     .ToList()
             )).ToListAsync();
     
-    public async Task<BoardResponse> GetAsync(int id)
+    public async Task<BoardResponse> GetAsync(int id, int userId) => 
+        MapBoardResponse(await GetBoardAndCheckAccessAsync(id, userId));
+    
+    public async Task DeleteAsync(int id, int userId)
     {
-        var board = await context.Boards
-            .Include(b => b.User)
-            .Include(b => b.Issues)
-            .FirstOrDefaultAsync(b => b.Id == id);
+        var board = await context.Boards.FirstOrDefaultAsync(b => b.Id == id && b.UserId == userId);
         
         if (board is null)
-            throw new NotFoundException($"Board with id {id} does not exist");
-
-        return MapBoardResponse(board);
-    }
-    
-    public async Task DeleteAsync(int id)
-    {
-        var board = await context.Boards.FindAsync(id);
-        if (board is null)
-            throw new NotFoundException($"Board with id {id} does not exist");
+            throw new NotFoundException($"Board with id {id} does not exist or access denied");
 
         context.Boards.Remove(board);
         await context.SaveChangesAsync();
         LogBoardDeleted(board.Id, board.Title, board.UserId);
     }
     
-    public async Task<BoardResponse> UpdateAsync(UpdateBoardRequest request)
+    public async Task<BoardResponse> UpdateAsync(UpdateBoardRequest request, int userId)
     {
-        var board = await context.Boards
-            .Include(b => b.User)
-            .Include(b => b.Issues)
-            .FirstOrDefaultAsync(b => b.Id == request.Id);
-        
-        if (board is null)
-            throw new NotFoundException($"Board with id {request.Id} does not exist");
+        var board = await GetBoardAndCheckAccessAsync(request.Id, userId);
 
         var oldTitle = board.Title;
         board.Title = request.Title;
@@ -112,5 +96,24 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
             board.Description,
             board.User != null ? board.User.Username : "Guest",
             board.UserId,
-            board.Issues.Select(i => new IssueResponse(i.Id, i.Title, i.Description, i.Status.ToString(), i.Order)).OrderBy(i => i.Order).ToList());
+            board.Issues.Select(i => new IssueResponse(
+                i.Id, 
+                i.Title, 
+                i.Description,
+                i.Status.ToString(),
+                i.Order))
+                .OrderBy(i => i.Order).ToList());
+    
+    private async Task<Board> GetBoardAndCheckAccessAsync(int id, int userId)
+    {
+        var board = await context.Boards
+            .Include(b => b.User)
+            .Include(b => b.Issues)
+            .FirstOrDefaultAsync(b => b.Id == id && b.UserId == userId);
+        
+        if (board is null)
+            throw new NotFoundException($"Board with id {id} does not exist or access denied");
+
+        return board;
+    }
 }

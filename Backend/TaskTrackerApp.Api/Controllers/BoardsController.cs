@@ -46,7 +46,7 @@ public class BoardsController(IBoardService service) : ControllerBase
     [ProducesResponseType(typeof(BoardResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetAsync(int id)
-        => Ok(await service.GetAsync(id));
+        => Ok(await service.GetAsync(id, User.GetId()));
 
     /// <summary>
     /// Deletes the Kanban Board from database by its ID
@@ -58,7 +58,7 @@ public class BoardsController(IBoardService service) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteAsync(int id)
     {
-        await service.DeleteAsync(id);
+        await service.DeleteAsync(id, User.GetId());
         return NoContent();
     }
 
@@ -77,6 +77,6 @@ public class BoardsController(IBoardService service) : ControllerBase
         if (id != request.Id)
             return BadRequest("ID in the URL does not match the ID in the request body.");
 
-        return Ok(await service.UpdateAsync(request));
+        return Ok(await service.UpdateAsync(request, User.GetId()));
     }
 }

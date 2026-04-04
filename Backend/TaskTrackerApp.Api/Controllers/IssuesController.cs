@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TaskTrackerApp.Api.DTOs;
+using TaskTrackerApp.Api.Extensions;
 using TaskTrackerApp.Api.Services;
 
 namespace TaskTrackerApp.Api.Controllers;
@@ -20,7 +21,7 @@ public class IssuesController(IIssueService service) : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> CreateAsync(CreateIssueRequest request)
     {
-        var createdIssue = await service.CreateAsync(request);
+        var createdIssue = await service.CreateAsync(request, User.GetId());
         return CreatedAtRoute("GetIssueById", new { id = createdIssue.Id }, createdIssue);
     }
 
@@ -33,7 +34,7 @@ public class IssuesController(IIssueService service) : ControllerBase
     [ProducesResponseType(typeof(IssueResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetAsync(int id)
-        => Ok(await service.GetAsync(id));
+        => Ok(await service.GetAsync(id, User.GetId()));
 
     /// <summary>
     /// Gets all issues from specified board ID
@@ -43,7 +44,7 @@ public class IssuesController(IIssueService service) : ControllerBase
     [HttpGet("/api/boards/{boardId:int}/issues")]
     [ProducesResponseType(typeof(IEnumerable<IssueResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetByBoardIdAsync(int boardId)
-        => Ok(await service.GetByBoardIdAsync(boardId));
+        => Ok(await service.GetByBoardIdAsync(boardId, User.GetId()));
 
     /// <summary>
     /// Deletes Issue by ID
@@ -55,7 +56,7 @@ public class IssuesController(IIssueService service) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteAsync(int id)
     {
-        await service.DeleteAsync(id);
+        await service.DeleteAsync(id, User.GetId());
         return NoContent();
     }
 
@@ -69,7 +70,7 @@ public class IssuesController(IIssueService service) : ControllerBase
     [ProducesResponseType(typeof(IssueResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateAsync(int id, UpdateIssueRequest request) 
-        => Ok(await service.UpdateAsync(id, request));
+        => Ok(await service.UpdateAsync(id, request, User.GetId()));
     
     /// <summary>
     /// Changes issue status (Moves issue to specified column)
@@ -81,5 +82,5 @@ public class IssuesController(IIssueService service) : ControllerBase
     [ProducesResponseType(typeof(IssueResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> MoveAsync(int id, MoveIssueRequest request)
-        => Ok(await service.MoveAsync(id, request));
+        => Ok(await service.MoveAsync(id, request, User.GetId()));
 }
