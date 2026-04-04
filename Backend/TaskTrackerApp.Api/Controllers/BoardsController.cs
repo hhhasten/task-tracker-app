@@ -35,7 +35,12 @@ public class BoardsController(IBoardService service) : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<BoardResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAllAsync()
-        => Ok(await service.GetAllAsync());
+    {
+        var userId = int.Parse(
+            User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        
+        return Ok(await service.GetAllAsync(userId));
+    }
 
     /// <summary>
     /// Get the Kanban Board from database by its ID

@@ -30,8 +30,9 @@ public partial class BoardService(AppDbContext context, ILogger<BoardService> lo
         return MapBoardResponse(board);
     }
     
-    public async Task<List<BoardResponse>> GetAllAsync()
+    public async Task<List<BoardResponse>> GetAllAsync(int userId)
         => await context.Boards
+            .Where(b => b.UserId == userId)
             .Select(b => new BoardResponse(
                 b.Id, 
                 b.Title, 
