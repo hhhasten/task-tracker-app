@@ -63,6 +63,8 @@ builder.Services.AddScoped<IBoardService, BoardService>();
 builder.Services.AddScoped<IIssueService, IssueService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
+builder.Services.AddRouting(options => options.LowercaseUrls = true);
+
 builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer((document, context, cancellationToken) =>
