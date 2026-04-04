@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TaskTrackerApp.Api.DTOs;
+using TaskTrackerApp.Api.Extensions;
 using TaskTrackerApp.Api.Services;
 
 namespace TaskTrackerApp.Api.Controllers;
@@ -21,8 +22,7 @@ public class BoardsController(IBoardService service) : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> CreateAsync(CreateBoardRequest request)
     {
-        var userId = int.Parse(
-            User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var userId = User.GetId();
         
         var board = await service.CreateAsync(request, userId);
         return CreatedAtRoute("GetBoardById", new {id = board.Id}, board);
@@ -34,13 +34,8 @@ public class BoardsController(IBoardService service) : ControllerBase
     /// <returns>All boards data</returns>
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<BoardResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAllAsync()
-    {
-        var userId = int.Parse(
-            User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        
-        return Ok(await service.GetAllAsync(userId));
-    }
+    public async Task<IActionResult> GetAllAsync() 
+        => Ok(await service.GetAllAsync(User.GetId()));
 
     /// <summary>
     /// Get the Kanban Board from database by its ID
