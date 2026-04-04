@@ -3,4 +3,5 @@
     <File Path="compose.yaml" />
   </Folder>
   <Project Path="TaskTrackerApp.Api/TaskTrackerApp.Api.csproj" />
+  <Project Path="TaskTrackerApp.Tests/TaskTrackerApp.Tests.csproj" />
 </Solution>
