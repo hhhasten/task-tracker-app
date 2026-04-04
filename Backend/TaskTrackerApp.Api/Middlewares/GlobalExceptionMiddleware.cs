@@ -31,6 +31,11 @@ public class GlobalExceptionMiddleware(RequestDelegate next, ILogger<GlobalExcep
                     context.Response.StatusCode = 401;
                     await context.Response.WriteAsJsonAsync(new { error = e.Message });
                     break;
+                // 400
+                case BadRequestException: 
+                    context.Response.StatusCode = 400;
+                    await context.Response.WriteAsJsonAsync(new { error = e.Message });
+                    break;
                 
                 // 500
                 default: 

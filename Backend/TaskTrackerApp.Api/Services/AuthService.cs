@@ -1,6 +1,8 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+﻿using System.ComponentModel.DataAnnotations;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using TaskTrackerApp.Api.Data;
@@ -10,13 +12,25 @@ using TaskTrackerApp.Api.Exceptions;
 
 namespace TaskTrackerApp.Api.Services;
 
-public partial class AuthService(AppDbContext context, ILogger<AuthService> logger, IConfiguration configuration) : IAuthService
+public partial class AuthService(AppDbContext context, ILogger<IAuthService> logger, IConfiguration configuration) : IAuthService
 {
     public async Task<int> RegisterAsync(RegisterRequest request)
     {
+        /*var emailValidator = new EmailAddressAttribute();
+        if (!emailValidator.IsValid(request.Email))
+        {
+            throw new ArgumentException("Invalid email format");
+        }*/
+        
+        var emailRegex = new Regex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
+        if (!emailRegex.IsMatch(request.Email))
+        {
+            throw new BadRequestException("Invalid email format");
+        }
+        
         if (await context.Users.AnyAsync(u => u.Email == request.Email))
         {
-            throw new ConflictException("User with this email already exists");
+            throw new BadRequestException("User with this email already exists");
         }
         if (await context.Users.AnyAsync(u => u.Username == request.Username))
         {
