@@ -1,0 +1,135 @@
+﻿.glass-card {
+    width: 600px;
+    height: fit-content;
+    border-radius: 15px;
+
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 8px 25px 0 rgba(0, 0, 0, 0.37);
+    color: rgba(255, 255, 255, 1);
+
+    position: relative;
+    padding: 40px;
+
+    pointer-events: auto;
+
+    box-sizing: border-box;
+}
+.glass-card h1 {
+    text-align: left;
+    margin-bottom: 6px;
+    
+    transition: all, 0.6ms;
+}
+
+
+.input-group {
+    margin-bottom: 8px;
+}
+.input-group label {
+    display: block;
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.6);
+    margin-bottom: 6px;
+}
+.input-group input {
+    width: 100%;
+    padding: 12px 15px;
+    background: rgba(0, 0, 0, 0.3);
+    border: none;
+    border-radius: 5px;
+    color: white;
+    font-size: 16px;
+    box-sizing: border-box;
+    transition: background-color 0.6s ease;
+}
+.input-group input::placeholder {
+    color: rgba(255, 255, 255, 0.4);
+}
+.input-group input:focus {
+    outline: none;
+}
+.input-group input:hover {
+    background: rgba(0, 0, 0, 0.4);
+}
+
+
+.form-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    margin-bottom: 20px;
+    font-size: 14px;
+}
+
+.checkbox-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: rgba(255, 255, 255, 0.8);
+    transition: color 0.2s ease;
+}
+.checkbox-wrapper:hover {
+    color: #ffffff;
+}
+.checkbox-wrapper a {
+    color: #ffffff;
+}
+
+.forgot-link {
+    color: rgba(255, 255, 255, 0.5);
+    text-decoration: none;
+    transition: color 0.6s ease;
+}
+.forgot-link:hover {
+    color: #ffffff;
+}
+
+.submit-btn {
+    border-radius: 5px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 24px 15px;
+    font-size: 16px;
+
+    background: rgba(255, 255, 255, 0.01);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.37);
+    color: #ffffff;
+
+    transition: background-color 0.4s ease, border 0.3s ease;
+}
+.submit-btn:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.submit-btn:active {
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0);
+}
+
+.swap-text {
+    margin-top: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.4);
+}
+.swap-text a {
+    color: rgba(255, 255, 255, 0.4);
+    text-decoration: none;
+    transition: color 0.6s ease;
+}
+.swap-text a:hover {
+    color: rgba(255, 255, 255, 1);
+    cursor: pointer;
+}
