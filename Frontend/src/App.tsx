@@ -1,14 +1,10 @@
-import AuthLayout from './layouts/AuthLayout';
-import Login from './pages/Auth/Login';
-import Register from './pages/Auth/Register';
+import './App.css'
 
 function App() {
-    return (
-        <AuthLayout>
-            <Login />
-            <Register />
-        </AuthLayout>
-    );
+
+  return (
+    <></>
+  )
 }
 
-export default App;
+export default App
