@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripHorizontal } from "lucide-react";
@@ -12,6 +13,8 @@ interface TaskCardProps {
 }
 
 export function TaskCard({ task, onUpdateTitle, onUpdateDescription, isDragOverlay }: TaskCardProps) {
+    const [isGrabbed, setIsGrabbed] = useState(false);
+
     const {
         attributes,
         listeners,
@@ -27,12 +30,25 @@ export function TaskCard({ task, onUpdateTitle, onUpdateDescription, isDragOverl
         },
     });
 
+    // Release grab on mouseup anywhere
+    useEffect(() => {
+        if (!isGrabbed) return;
+        const release = () => setIsGrabbed(false);
+        window.addEventListener("mouseup", release);
+        return () => window.removeEventListener("mouseup", release);
+    }, [isGrabbed]);
+
+    // Also release when drag starts (DragOverlay takes over)
+    useEffect(() => {
+        if (isDragging) setIsGrabbed(false);
+    }, [isDragging]);
+
     const style = {
-        transform: CSS.Transform.toString(transform),
+        transform: CSS.Translate.toString(transform),
         transition,
     };
 
-    // When this card is being dragged, show a placeholder
+    // When being dragged, show placeholder
     if (isDragging) {
         return (
             <div
@@ -43,20 +59,22 @@ export function TaskCard({ task, onUpdateTitle, onUpdateDescription, isDragOverl
         );
     }
 
+    const lifted = isGrabbed || isDragOverlay;
+
     return (
         <div
             ref={isDragOverlay ? undefined : setNodeRef}
             style={isDragOverlay ? undefined : style}
-            className={`bg-card p-3 rounded-lg flex flex-col gap-1 border border-transparent hover:border-border/50 transition-all duration-200 ${
-                isDragOverlay
-                    ? "shadow-2xl shadow-black/30 rotate-[2deg] scale-105 opacity-95 ring-2 ring-primary/30"
-                    : ""
-            }`}
+            className={`bg-card p-3 rounded-lg flex flex-col gap-1 border transition-all duration-150 ${lifted
+                    ? "shadow-2xl shadow-black/30 rotate-[2deg] scale-105 ring-2 ring-primary/30 border-primary/20 z-10"
+                    : "border-transparent hover:border-border/50"
+                }`}
             {...(isDragOverlay ? {} : attributes)}
         >
             {/* Drag handle */}
             <div
                 className="drag-handle flex justify-center text-muted-foreground/30 hover:text-muted-foreground cursor-grab active:cursor-grabbing transition-colors py-0.5"
+                onMouseDown={() => setIsGrabbed(true)}
                 {...(isDragOverlay ? {} : listeners)}
             >
                 <GripHorizontal size={16} />

@@ -9,10 +9,12 @@ interface BoardColumnProps {
     tasks: IssueResponse[];
     onUpdateTitle: (id: number, title: string) => void;
     onUpdateDescription: (id: number, description: string) => void;
+    isHighlighted?: boolean;
+    isDimmed?: boolean;
 }
 
-export function BoardColumn({ column, tasks, onUpdateTitle, onUpdateDescription }: BoardColumnProps) {
-    const { setNodeRef, isOver } = useDroppable({
+export function BoardColumn({ column, tasks, onUpdateTitle, onUpdateDescription, isHighlighted, isDimmed }: BoardColumnProps) {
+    const { setNodeRef } = useDroppable({
         id: column.id,
         data: {
             type: "column",
@@ -24,9 +26,12 @@ export function BoardColumn({ column, tasks, onUpdateTitle, onUpdateDescription 
 
     return (
         <div
-            className={`bg-muted/50 backdrop-blur-sm text-foreground w-[340px] shrink-0 max-h-[calc(100vh-120px)] rounded-xl border border-border/40 p-4 flex flex-col transition-all duration-200 ${
-                isOver ? "ring-2 ring-primary/30 bg-muted/70" : ""
-            }`}
+            className={`bg-muted/50 backdrop-blur-sm text-foreground w-[340px] shrink-0 h-[700px] rounded-xl border p-4 flex flex-col transition-all duration-200 ${isHighlighted
+                    ? "ring-2 ring-primary/30 bg-primary/5 border-primary/30"
+                    : isDimmed
+                        ? "opacity-60 border-border/40"
+                        : "border-border/40"
+                }`}
         >
             {/* Column header */}
             <div className="flex items-center justify-between mb-4 shrink-0">

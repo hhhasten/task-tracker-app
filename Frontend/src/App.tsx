@@ -8,7 +8,7 @@ function App() {
             <header className="shrink-0 border-b border-border/40 bg-background/80 backdrop-blur-sm">
                 <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
                     <h1 className="text-xl font-bold text-foreground tracking-tight">
-                        Task Tracker
+                        Task Tracker by hhhasten
                     </h1>
                     <ThemeToggle />
                 </div>
