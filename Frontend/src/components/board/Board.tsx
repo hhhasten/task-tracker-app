@@ -5,7 +5,7 @@ import {
     PointerSensor,
     useSensor,
     useSensors,
-    closestCorners,
+    pointerWithin,
     type DragStartEvent,
     type DragOverEvent,
     type DragEndEvent,
@@ -16,6 +16,7 @@ import { defaultTasks } from "../../mockData";
 import { BoardColumn } from "./BoardColumn";
 import { TaskCard } from "./TaskCard";
 import { useAuth } from "../../context/AuthContext";
+import { TrashZone } from "./TrashZone";
 
 const LOCAL_STORAGE_KEY = "kanban_local_tasks";
 
@@ -46,6 +47,25 @@ export function Board() {
         }
         return defaultTasks;
     });
+
+    const handleCreateTask = useCallback((columnId: string) => {
+        setTasks((prev) => {
+            const colTasks = prev.filter((t) => t.status === columnId);
+            const maxOrder = colTasks.length > 0 
+                ? Math.max(...colTasks.map((t) => t.order)) 
+                : 0;
+
+            const newTask: IssueResponse = {
+                id: Date.now(),
+                title: "New task",
+                description: "Describe your task",
+                status: columnId,
+                order: maxOrder + 1000,
+            };
+
+            return [...prev, newTask];
+        });
+}, []);
 
     const [activeTask, setActiveTask] = useState<IssueResponse | null>(null);
     const [overColumnId, setOverColumnId] = useState<string | null>(null);
@@ -129,6 +149,12 @@ export function Board() {
         const { active, over } = event;
         if (!over || active.id === over.id) return;
 
+        if (over.id === "trash") {
+            const activeId = active.id as number;
+            setTasks((prev) => prev.filter((t) => t.id !== activeId));
+            return;
+        }
+
         const overData = over.data.current;
         if (overData?.type !== "task") return;
 
@@ -179,10 +205,10 @@ export function Board() {
     }, [columns, tasks]);
 
     return (
-        <div className="flex-1 flex items-start justify-center p-6 pt-10 overflow-x-auto">
+        <div className="flex-1 flex flex-col items-center p-6 pt-10 w-full overflow-x-auto">
             <DndContext
                 sensors={sensors}
-                collisionDetection={closestCorners}
+                collisionDetection={pointerWithin}
                 onDragStart={handleDragStart}
                 onDragOver={handleDragOver}
                 onDragEnd={handleDragEnd}
@@ -196,11 +222,14 @@ export function Board() {
                             tasks={columnTasksMap[col.id]}
                             onUpdateTitle={handleUpdateTitle}
                             onUpdateDescription={handleUpdateDescription}
+                            onCreateTask={handleCreateTask}
                             isHighlighted={activeTask !== null && overColumnId === col.id}
                             isDimmed={activeTask !== null && activeTask.status === col.id && overColumnId !== col.id}
                         />
                     ))}
                 </div>
+
+                <TrashZone isDraggingActive={activeTask !== null} />
 
                 <DragOverlay dropAnimation={{ duration: 200, easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)" }}>
                     {activeTask && (

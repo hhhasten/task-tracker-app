@@ -9,11 +9,12 @@ interface BoardColumnProps {
     tasks: IssueResponse[];
     onUpdateTitle: (id: number, title: string) => void;
     onUpdateDescription: (id: number, description: string) => void;
+    onCreateTask: (columnId: string) => void;
     isHighlighted?: boolean;
     isDimmed?: boolean;
 }
 
-export function BoardColumn({ column, tasks, onUpdateTitle, onUpdateDescription, isHighlighted, isDimmed }: BoardColumnProps) {
+export function BoardColumn({ column, tasks, onUpdateTitle, onUpdateDescription, onCreateTask, isHighlighted, isDimmed }: BoardColumnProps) {
     const { setNodeRef } = useDroppable({
         id: column.id,
         data: {
@@ -57,6 +58,25 @@ export function BoardColumn({ column, tasks, onUpdateTitle, onUpdateDescription,
                     ))}
                 </SortableContext>
             </div>
+            <button
+                onClick={() => onCreateTask(column.id)}
+                className="mt-2 shrink-0 w-full py-2 px-3 border border-dashed border-border hover:border-primary/40 hover:bg-muted/80 text-muted-foreground hover:text-foreground text-sm font-medium rounded-lg flex items-center justify-center gap-1.5 transition-all duration-200 active:scale-[0.98]"
+            >
+                <svg 
+                    xmlns="http://www.w3.org/2000/svg" 
+                    width="16" 
+                    height="16" 
+                    viewBox="0 0 24 24" 
+                    fill="none" 
+                    stroke="currentColor" 
+                    strokeWidth="2" 
+                    strokeLinecap="round" 
+                    strokeLinejoin="round"
+                >
+                    <path d="M5 12h14" />
+                    <path d="M12 5v14" />
+                </svg>
+            </button>
         </div>
     );
 }
