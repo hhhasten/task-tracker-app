@@ -15,6 +15,7 @@ import type { Column, IssueResponse } from "../../types";
 import { defaultTasks } from "../../mockData";
 import { BoardColumn } from "./BoardColumn";
 import { TaskCard } from "./TaskCard";
+import { useAuth } from "../../context/AuthContext";
 
 const LOCAL_STORAGE_KEY = "kanban_local_tasks";
 
@@ -25,27 +26,49 @@ const defaultCols: Column[] = [
 ];
 
 export function Board() {
+    const { isAuthenticated } = useAuth();
+
     const [columns] = useState<Column[]>(defaultCols);
     
     const [tasks, setTasks] = useState<IssueResponse[]>(() => {
+        if (localStorage.getItem("token")) {
+            return []; 
+        }
+
         const savedTasks = localStorage.getItem(LOCAL_STORAGE_KEY);
         if (savedTasks) {
             try {
                 return JSON.parse(savedTasks);
             } catch (e) {
-                console.error("Error occured when parsing from localStorage", e);
+                console.error("Issue parsing error", e);
                 return defaultTasks;
             }
         }
         return defaultTasks;
     });
 
-    useEffect(() => {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(tasks));
-    }, [tasks]);
-
     const [activeTask, setActiveTask] = useState<IssueResponse | null>(null);
     const [overColumnId, setOverColumnId] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!isAuthenticated) {
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(tasks));
+        }
+    }, [tasks, isAuthenticated]);
+
+    useEffect(() => {
+        if (isAuthenticated) {
+            // Тут будет fetch/axios запрос к твоему ASP.NET Core API
+            // Например: fetch('/api/boards/active')
+            // .then(res => res.json())
+            // .then(data => setTasks(data));
+            
+            console.log("User is authorized, requesting boards from backend...");
+        } else {
+            const savedTasks = localStorage.getItem(LOCAL_STORAGE_KEY);
+            setTasks(savedTasks ? JSON.parse(savedTasks) : defaultTasks);
+        }
+    }, [isAuthenticated]);
 
     const sensors = useSensors(
         useSensor(PointerSensor, { activationConstraint: { distance: 3 } })
