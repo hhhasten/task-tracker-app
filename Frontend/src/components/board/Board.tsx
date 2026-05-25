@@ -5,7 +5,7 @@ import {
     PointerSensor,
     useSensor,
     useSensors,
-    closestCenter,
+    closestCorners,
     type DragStartEvent,
     type DragOverEvent,
     type DragEndEvent,
@@ -30,7 +30,7 @@ export function Board() {
 
     const sensors = useSensors(
         useSensor(PointerSensor, {
-            activationConstraint: { distance: 0 },
+            activationConstraint: { distance: 3 },
         })
     );
 
@@ -67,7 +67,7 @@ export function Board() {
 
             const sourceCol = draggedTask.status;
 
-            // Determine target column
+            // Determine target column and optional target task
             let targetCol: string;
             let targetTaskId: number | null = null;
             const overData = over.data.current;
@@ -83,15 +83,27 @@ export function Board() {
 
             // Same column — reorder
             if (sourceCol === targetCol) {
-                if (targetTaskId === null || targetTaskId === activeId) return prev;
+                // Dropped on itself — no change
+                if (targetTaskId === activeId) return prev;
 
                 const colTasks = prev
                     .filter((t) => t.status === sourceCol)
                     .sort((a, b) => a.order - b.order);
 
                 const oldIdx = colTasks.findIndex((t) => t.id === activeId);
-                const newIdx = colTasks.findIndex((t) => t.id === targetTaskId);
-                if (oldIdx === -1 || newIdx === -1) return prev;
+                if (oldIdx === -1) return prev;
+
+                let newIdx: number;
+
+                if (targetTaskId === null) {
+                    // Dropped on column area (below all cards) — move to bottom
+                    newIdx = colTasks.length - 1;
+                } else {
+                    newIdx = colTasks.findIndex((t) => t.id === targetTaskId);
+                    if (newIdx === -1) return prev;
+                }
+
+                if (oldIdx === newIdx) return prev;
 
                 const reordered = arrayMove(colTasks, oldIdx, newIdx).map((t, i) => ({
                     ...t,
@@ -116,7 +128,7 @@ export function Board() {
                 return [...others, ...reordered];
             }
 
-            // Dropped on empty column
+            // Dropped on empty column or column area
             const maxOrder = targetColTasks.length > 0
                 ? Math.max(...targetColTasks.map((t) => t.order))
                 : 0;
@@ -151,7 +163,7 @@ export function Board() {
         <div className="flex-1 flex items-start justify-center p-6 pt-10 overflow-x-auto">
             <DndContext
                 sensors={sensors}
-                collisionDetection={closestCenter}
+                collisionDetection={closestCorners}
                 onDragStart={handleDragStart}
                 onDragOver={handleDragOver}
                 onDragEnd={handleDragEnd}
