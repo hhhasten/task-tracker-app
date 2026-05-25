@@ -15,22 +15,11 @@ interface TaskCardProps {
 export function TaskCard({ task, onUpdateTitle, onUpdateDescription, isDragOverlay }: TaskCardProps) {
     const [isGrabbed, setIsGrabbed] = useState(false);
 
-    const {
-        attributes,
-        listeners,
-        setNodeRef,
-        transform,
-        transition,
-        isDragging,
-    } = useSortable({
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
         id: task.id,
-        data: {
-            type: "task",
-            task,
-        },
+        data: { type: "task", task },
     });
 
-    // Release grab on mouseup anywhere
     useEffect(() => {
         if (!isGrabbed) return;
         const release = () => setIsGrabbed(false);
@@ -38,60 +27,52 @@ export function TaskCard({ task, onUpdateTitle, onUpdateDescription, isDragOverl
         return () => window.removeEventListener("mouseup", release);
     }, [isGrabbed]);
 
-    // Also release when drag starts (DragOverlay takes over)
     useEffect(() => {
         if (isDragging) setIsGrabbed(false);
     }, [isDragging]);
 
-    const style = {
-        transform: CSS.Translate.toString(transform),
-        transition,
-    };
-
-    // When being dragged, show placeholder
     if (isDragging) {
         return (
             <div
                 ref={setNodeRef}
-                style={style}
-                className="bg-card/30 border-2 border-dashed border-primary/20 p-3 rounded-lg min-h-[80px]"
+                style={{ transform: CSS.Translate.toString(transform), transition }}
+                className="rounded-lg min-h-[100px] border-2 border-dashed border-primary/20 bg-card/30"
             />
         );
     }
+
 
     const lifted = isGrabbed || isDragOverlay;
 
     return (
         <div
             ref={isDragOverlay ? undefined : setNodeRef}
-            style={isDragOverlay ? undefined : style}
-            className={`bg-card p-3 rounded-lg flex flex-col gap-1 border transition-all duration-150 ${lifted
-                    ? "shadow-2xl shadow-black/30 rotate-[2deg] scale-105 ring-2 ring-primary/30 border-primary/20 z-10"
-                    : "border-transparent hover:border-border/50"
-                }`}
+            style={isDragOverlay ? undefined : { transform: CSS.Translate.toString(transform), transition }}
+            className={`flex flex-col gap-1 rounded-lg border bg-card p-3 transition-all duration-150 ${
+                lifted
+                    ? "z-10 scale-100 border-primary/20 shadow-2xl shadow-black/60 ring-2 ring-primary/30"
+                    : "border-transparent hover:border-border/100"
+            }`}
             {...(isDragOverlay ? {} : attributes)}
         >
-            {/* Drag handle */}
             <div
-                className="drag-handle flex justify-center text-muted-foreground/30 hover:text-muted-foreground cursor-grab active:cursor-grabbing transition-colors py-0.5"
+                className="flex cursor-grab justify-center py-0.5 text-muted-foreground/30 transition-colors hover:text-muted-foreground active:cursor-grabbing"
                 onMouseDown={() => setIsGrabbed(true)}
                 {...(isDragOverlay ? {} : listeners)}
             >
                 <GripHorizontal size={16} />
             </div>
 
-            {/* Title */}
             <EditableText
                 value={task.title}
-                onSave={(newTitle) => onUpdateTitle(task.id, newTitle)}
+                onSave={(title) => onUpdateTitle(task.id, title)}
                 variant="title"
             />
 
-            {/* Description */}
             {task.description && (
                 <EditableText
                     value={task.description}
-                    onSave={(newDesc) => onUpdateDescription(task.id, newDesc)}
+                    onSave={(desc) => onUpdateDescription(task.id, desc)}
                     variant="description"
                 />
             )}

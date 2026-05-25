@@ -44,7 +44,7 @@ export function BoardColumn({ column, tasks, onUpdateTitle, onUpdateDescription,
             {/* Tasks list */}
             <div
                 ref={setNodeRef}
-                className="flex flex-col gap-2 grow overflow-y-auto overflow-x-hidden pb-2 -mr-1 pr-1 min-h-[60px]"
+                className="flex flex-col gap-2 grow overflow-y-auto pb-2 -mx-1 px-1 -mt-1 pt-1 min-h-[60px]"
             >
                 <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
                     {tasks.map((task) => (

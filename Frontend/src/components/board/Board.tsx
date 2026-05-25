@@ -29,9 +29,7 @@ export function Board() {
     const [overColumnId, setOverColumnId] = useState<string | null>(null);
 
     const sensors = useSensors(
-        useSensor(PointerSensor, {
-            activationConstraint: { distance: 3 },
-        })
+        useSensor(PointerSensor, { activationConstraint: { distance: 3 } })
     );
 
     const handleDragStart = useCallback((event: DragStartEvent) => {
@@ -39,102 +37,79 @@ export function Board() {
         if (task) setActiveTask({ ...task });
     }, [tasks]);
 
-    // ONLY updates highlight — zero task state changes
+    // Cross-column moves happen here optimistically so the placeholder
+    // appears in the correct column and position during drag
     const handleDragOver = useCallback((event: DragOverEvent) => {
-        const { over } = event;
+        const { active, over } = event;
         if (!over) { setOverColumnId(null); return; }
 
-        const data = over.data.current;
-        if (data?.type === "column") {
-            setOverColumnId(over.id as string);
-        } else if (data?.type === "task") {
-            setOverColumnId(data.task.status);
-        }
+        const activeId = active.id as number;
+        const overData = over.data.current;
+
+        const targetCol = overData?.type === "column"
+            ? (over.id as string)
+            : overData?.type === "task"
+                ? overData.task.status
+                : null;
+
+        if (!targetCol) return;
+        setOverColumnId(targetCol);
+
+        setTasks((prev) => {
+            const draggedTask = prev.find((t) => t.id === activeId);
+            if (!draggedTask || draggedTask.status === targetCol) return prev;
+
+            const targetColTasks = prev
+                .filter((t) => t.status === targetCol)
+                .sort((a, b) => a.order - b.order);
+
+            // Insert before the hovered task, or at the end if hovering the column itself
+            const insertIndex = overData?.type === "task"
+                ? targetColTasks.findIndex((t) => t.id === over.id)
+                : targetColTasks.length;
+
+            const updated = [...targetColTasks];
+            updated.splice(insertIndex === -1 ? updated.length : insertIndex, 0, {
+                ...draggedTask,
+                status: targetCol,
+            });
+
+            const others = prev.filter((t) => t.status !== targetCol && t.id !== activeId);
+            return [...others, ...updated.map((t, i) => ({ ...t, order: (i + 1) * 1000 }))];
+        });
     }, []);
 
-    // ALL mutations happen here, once, on drop
+    // Only same-column reordering is left here
     const handleDragEnd = useCallback((event: DragEndEvent) => {
         setActiveTask(null);
         setOverColumnId(null);
 
         const { active, over } = event;
-        if (!over) return;
+        if (!over || active.id === over.id) return;
+
+        const overData = over.data.current;
+        if (overData?.type !== "task") return;
+
         const activeId = active.id as number;
+        const overId = overData.task.id as number;
 
         setTasks((prev) => {
             const draggedTask = prev.find((t) => t.id === activeId);
-            if (!draggedTask) return prev;
+            const targetTask = prev.find((t) => t.id === overId);
+            if (!draggedTask || !targetTask || draggedTask.status !== targetTask.status) return prev;
 
-            const sourceCol = draggedTask.status;
-
-            // Determine target column and optional target task
-            let targetCol: string;
-            let targetTaskId: number | null = null;
-            const overData = over.data.current;
-
-            if (overData?.type === "column") {
-                targetCol = over.id as string;
-            } else if (overData?.type === "task") {
-                targetCol = overData.task.status;
-                targetTaskId = overData.task.id;
-            } else {
-                return prev;
-            }
-
-            // Same column — reorder
-            if (sourceCol === targetCol) {
-                // Dropped on itself — no change
-                if (targetTaskId === activeId) return prev;
-
-                const colTasks = prev
-                    .filter((t) => t.status === sourceCol)
-                    .sort((a, b) => a.order - b.order);
-
-                const oldIdx = colTasks.findIndex((t) => t.id === activeId);
-                if (oldIdx === -1) return prev;
-
-                let newIdx: number;
-
-                if (targetTaskId === null) {
-                    // Dropped on column area (below all cards) — move to bottom
-                    newIdx = colTasks.length - 1;
-                } else {
-                    newIdx = colTasks.findIndex((t) => t.id === targetTaskId);
-                    if (newIdx === -1) return prev;
-                }
-
-                if (oldIdx === newIdx) return prev;
-
-                const reordered = arrayMove(colTasks, oldIdx, newIdx).map((t, i) => ({
-                    ...t,
-                    order: (i + 1) * 1000,
-                }));
-
-                const others = prev.filter((t) => t.status !== sourceCol);
-                return [...others, ...reordered];
-            }
-
-            // Different column — move task
-            const targetColTasks = prev
-                .filter((t) => t.status === targetCol)
+            const colTasks = prev
+                .filter((t) => t.status === draggedTask.status)
                 .sort((a, b) => a.order - b.order);
 
-            if (targetTaskId !== null) {
-                const targetIdx = targetColTasks.findIndex((t) => t.id === targetTaskId);
-                const copy = [...targetColTasks];
-                copy.splice(targetIdx + 1, 0, { ...draggedTask, status: targetCol, order: 0 });
-                const reordered = copy.map((t, i) => ({ ...t, order: (i + 1) * 1000 }));
-                const others = prev.filter((t) => t.status !== targetCol && t.id !== activeId);
-                return [...others, ...reordered];
-            }
+            const oldIdx = colTasks.findIndex((t) => t.id === activeId);
+            const newIdx = colTasks.findIndex((t) => t.id === overId);
+            if (oldIdx === -1 || newIdx === -1 || oldIdx === newIdx) return prev;
 
-            // Dropped on empty column or column area
-            const maxOrder = targetColTasks.length > 0
-                ? Math.max(...targetColTasks.map((t) => t.order))
-                : 0;
-            return prev.map((t) =>
-                t.id === activeId ? { ...t, status: targetCol, order: maxOrder + 1000 } : t
-            );
+            const reordered = arrayMove(colTasks, oldIdx, newIdx)
+                .map((t, i) => ({ ...t, order: (i + 1) * 1000 }));
+
+            return [...prev.filter((t) => t.status !== draggedTask.status), ...reordered];
         });
     }, []);
 
@@ -154,7 +129,9 @@ export function Board() {
     const columnTasksMap = useMemo(() => {
         const map: Record<string, IssueResponse[]> = {};
         for (const col of columns) {
-            map[col.id] = tasks.filter((t) => t.status === col.id).sort((a, b) => a.order - b.order);
+            map[col.id] = tasks
+                .filter((t) => t.status === col.id)
+                .sort((a, b) => a.order - b.order);
         }
         return map;
     }, [columns, tasks]);
@@ -184,14 +161,14 @@ export function Board() {
                 </div>
 
                 <DragOverlay dropAnimation={{ duration: 200, easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)" }}>
-                    {activeTask ? (
+                    {activeTask && (
                         <TaskCard
                             task={activeTask}
                             onUpdateTitle={handleUpdateTitle}
                             onUpdateDescription={handleUpdateDescription}
                             isDragOverlay
                         />
-                    ) : null}
+                    )}
                 </DragOverlay>
             </DndContext>
         </div>
