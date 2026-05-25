@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import {
     DndContext,
     DragOverlay,
@@ -16,6 +16,8 @@ import { defaultTasks } from "../../mockData";
 import { BoardColumn } from "./BoardColumn";
 import { TaskCard } from "./TaskCard";
 
+const LOCAL_STORAGE_KEY = "kanban_local_tasks";
+
 const defaultCols: Column[] = [
     { id: "todo", title: "To Do" },
     { id: "in-progress", title: "In Progress" },
@@ -24,7 +26,24 @@ const defaultCols: Column[] = [
 
 export function Board() {
     const [columns] = useState<Column[]>(defaultCols);
-    const [tasks, setTasks] = useState<IssueResponse[]>(defaultTasks);
+    
+    const [tasks, setTasks] = useState<IssueResponse[]>(() => {
+        const savedTasks = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (savedTasks) {
+            try {
+                return JSON.parse(savedTasks);
+            } catch (e) {
+                console.error("Error occured when parsing from localStorage", e);
+                return defaultTasks;
+            }
+        }
+        return defaultTasks;
+    });
+
+    useEffect(() => {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(tasks));
+    }, [tasks]);
+
     const [activeTask, setActiveTask] = useState<IssueResponse | null>(null);
     const [overColumnId, setOverColumnId] = useState<string | null>(null);
 
