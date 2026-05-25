@@ -49,7 +49,7 @@ public partial class AuthService(AppDbContext context, ILogger<IAuthService> log
         
         return user.Id;
     }
-    public async Task<string> LoginAsync(LoginRequest request)
+    public async Task<AuthResponse> LoginAsync(LoginRequest request)
     {
         var user = await context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
         
@@ -75,7 +75,12 @@ public partial class AuthService(AppDbContext context, ILogger<IAuthService> log
             expires: DateTime.UtcNow.AddMinutes(double.Parse(configuration["JwtSettings:ExpiryMinutes"]!)),
             signingCredentials: credentials);
 
-        return new JwtSecurityTokenHandler().WriteToken(token);
+        var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
+        
+        return new AuthResponse(
+            Token: tokenString,
+            User: new UserInfo(user.Id, user.Email, user.Username)
+        );
     }
     
     [LoggerMessage(
