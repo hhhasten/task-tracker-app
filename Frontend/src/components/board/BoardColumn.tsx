@@ -60,7 +60,7 @@ export function BoardColumn({ column, tasks, onUpdateTitle, onUpdateDescription,
             </div>
             <button
                 onClick={() => onCreateTask(column.id)}
-                className="mt-2 shrink-0 w-full py-2 px-3 border border-dashed border-border hover:border-primary/40 hover:bg-muted/80 text-muted-foreground hover:text-foreground text-sm font-medium rounded-lg flex items-center justify-center gap-1.5 transition-all duration-200 active:scale-[0.98]"
+                className="mt-2 shrink-0 w-full py-2 px-3 border border-primary/0 hover:border-primary/20 hover:bg-muted/80 text-muted-foreground hover:text-foreground text-sm font-medium rounded-lg flex items-center justify-center gap-1.5 transition-all duration-200 active:scale-[0.98]"
             >
                 <svg 
                     xmlns="http://www.w3.org/2000/svg" 

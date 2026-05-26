@@ -10,7 +10,6 @@ import {
     type DragOverEvent,
     type DragEndEvent,
 } from "@dnd-kit/core";
-import { arrayMove } from "@dnd-kit/sortable";
 import type { Column, IssueResponse } from "../../types";
 import { defaultTasks } from "../../mockData";
 import { BoardColumn } from "./BoardColumn";
@@ -28,6 +27,12 @@ const DEFAULT_COLUMNS: Column[] = [
     { id: "InProgress", title: "In Progress" },
     { id: "Done",       title: "Done"        },
 ];
+
+const STATUS_MAP: Record<string, number> = {
+    "ToDo": 0,
+    "InProgress": 1,
+    "Done": 2,
+};
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -48,44 +53,29 @@ const loadLocalTasks = (): IssueResponse[] => {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export function Board() {
-    const { isAuthenticated, token } = useAuth();
+    const { isAuthenticated, token, currentBoardId } = useAuth();
 
     const [columns] = useState<Column[]>(DEFAULT_COLUMNS);
-    
-    // null means "Local Demo Board". Number means "Cloud Board from DB".
-    const [currentBoardId, setCurrentBoardId] = useState<number | null>(null);
-    
     const [activeTask, setActiveTask] = useState<IssueResponse | null>(null);
     const [overColumnId, setOverColumnId] = useState<string | null>(null);
-    const [tasks, setTasks] = useState<IssueResponse[]>(() => loadLocalTasks());
+    const [tasks, setTasks] = useState<IssueResponse[]>([]);
+    
+    const [lastMoveData, setLastMoveData] = useState<{
+        status: string;
+        prevOrder: number | null;
+        nextOrder: number | null;
+    } | null>(null);
 
     // ── Side effects ──────────────────────────────────────────────────────────
 
-    // Effect 1: Persist local tasks only if the local board is currently active
-    useEffect(() => {
-        if (currentBoardId === null) {
-            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(tasks));
-        }
-    }, [tasks, currentBoardId]);
-
-    // Effect 2: Synchronize data on auth change or board switch
     useEffect(() => {
         let isMounted = true;
 
-        // Force fallback to local storage if unauthenticated
-        if (!isAuthenticated || !token) {
-            setCurrentBoardId(null);
+        if (!isAuthenticated || !token || currentBoardId === null) {
             setTasks(loadLocalTasks());
             return;
         }
 
-        // Handle authenticated local board mode
-        if (currentBoardId === null) {
-            setTasks(loadLocalTasks());
-            return;
-        }
-
-        // Fetch cloud data for the selected board
         const fetchBoardIssues = async () => {
             try {
                 const issuesRes = await fetch(`${API_BASE}/boards/${currentBoardId}/issues`, {
@@ -104,55 +94,27 @@ export function Board() {
         return () => { isMounted = false; };
     }, [isAuthenticated, token, currentBoardId]);
 
-    // Temporary effect to auto-select the FIRST cloud board upon login
     useEffect(() => {
-        if (isAuthenticated && token) {
-            const fetchInitialBoard = async () => {
-                try {
-                    const boardsRes = await fetch(`${API_BASE}/boards`, {
-                        headers: authHeaders(token),
-                    });
-                    if (boardsRes.ok) {
-                        const boards: { id: number }[] = await boardsRes.json();
-                        if (boards && boards.length > 0) {
-                            setCurrentBoardId(boards[0].id);
-                        } else {
-                            setCurrentBoardId(null);
-                        }
-                    }
-                } catch (err) {
-                    console.error("Failed to fetch boards list:", err);
-                }
-            };
-            fetchInitialBoard();
-        } else {
-            setCurrentBoardId(null);
+        if (currentBoardId === null && tasks.length > 0) {
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(tasks));
         }
-    }, [isAuthenticated, token]);
+    }, [tasks, currentBoardId]);
 
     // ── Task handlers ─────────────────────────────────────────────────────────
 
     const handleCreateTask = useCallback(async (columnId: string) => {
         const payload = { title: "New task", description: "Describe your task" };
-        const tempId = Date.now(); // Temporary ID for instant UI rendering
+        const tempId = Date.now();
 
-        // 1. Instantly update UI (Optimistic Update)
         setTasks((prev) => {
             const colTasks = prev.filter((t) => t.status === columnId);
             const maxOrder = colTasks.length ? Math.max(...colTasks.map((t) => t.order)) : 0;
-            
             return [
                 ...prev, 
-                { 
-                    id: tempId, 
-                    ...payload, 
-                    status: columnId, 
-                    order: maxOrder + 1000 
-                }
+                { id: tempId, ...payload, status: columnId, order: maxOrder + 1000 }
             ];
         });
 
-        // 2. Background cloud synchronization
         if (isAuthenticated && token && currentBoardId) {
             try {
                 const res = await fetch(`${API_BASE}/issues`, {
@@ -163,45 +125,56 @@ export function Board() {
 
                 if (res.ok) {
                     const created: IssueResponse = await res.json();
-                    setTasks((prev) => 
-                        prev.map((task) => (task.id === tempId ? created : task))
-                    );
+                    setTasks((prev) => prev.map((task) => (task.id === tempId ? created : task)));
                 } else {
-                    console.error("Server error during task creation, status:", res.status);
                     setTasks((prev) => prev.filter((task) => task.id !== tempId));
                 }
             } catch (err) {
-                console.error("Network error during task creation:", err);
                 setTasks((prev) => prev.filter((task) => task.id !== tempId));
             }
         }
     }, [isAuthenticated, token, currentBoardId]);
 
+    const handleUpdateTask = useCallback((
+        id: number,
+        patch: Partial<Pick<IssueResponse, "title" | "description">>
+    ) => {
+        setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+
+        if (isAuthenticated && token && currentBoardId !== null) {
+            const currentTask = tasks.find(t => t.id === id);
+            if (!currentTask) return;
+
+            fetch(`${API_BASE}/issues/${id}`, {
+                method: "PUT",
+                headers: authHeaders(token),
+                body: JSON.stringify({ 
+                    title: patch.title !== undefined ? patch.title : currentTask.title, 
+                    description: patch.description !== undefined ? patch.description : currentTask.description 
+                }),
+            }).catch(console.error);
+        }
+    }, [isAuthenticated, token, currentBoardId, tasks]);
+
     const handleClearColumn = useCallback(async (columnId: string) => {
-        // Find all tasks belonging to this column to handle backend sync
         const tasksToClear = tasks.filter((t) => t.status === columnId);
         if (tasksToClear.length === 0) return;
 
-        // 1. Optimistic UI update - wipe out tasks instantly from this column
         setTasks((prev) => prev.filter((t) => t.status !== columnId));
 
-        // 2. Background sync with backend if working in cloud mode
         if (isAuthenticated && token && currentBoardId !== null) {
             try {
-                // Wipe them sequentially in the background via standard DELETE endpoint
-                await Promise.all(
-                    tasksToClear.map((task) =>
-                        fetch(`${API_BASE}/issues/${task.id}`, {
-                            method: "DELETE",
-                            headers: authHeaders(token),
-                        })
-                    )
-                );
+                for (const task of tasksToClear) {
+                    await fetch(`${API_BASE}/issues/${task.id}`, {
+                        method: "DELETE",
+                        headers: authHeaders(token),
+                    });
+                }
             } catch (err) {
-                console.error(`Failed to clear backend tasks for column: ${columnId}`, err);
+                console.error("Failed to execute sequential backend clear:", err);
             }
         }
-    }, [tasks, isAuthenticated, token, currentBoardId]);
+    }, [isAuthenticated, token, currentBoardId, tasks]);
 
     // ── Drag handlers ─────────────────────────────────────────────────────────
 
@@ -209,10 +182,11 @@ export function Board() {
         useSensor(PointerSensor, { activationConstraint: { distance: 3 } })
     );
 
-    const handleDragStart = useCallback((event: DragStartEvent) => {
-        const task = tasks.find((t) => t.id === event.active.id);
-        if (task) setActiveTask({ ...task });
-    }, [tasks]);
+        const handleDragStart = useCallback((event: DragStartEvent) => {
+            const task = tasks.find((t) => t.id === event.active.id);
+            if (task) setActiveTask({ ...task });
+            setLastMoveData(null);
+        }, [tasks]);
 
     const handleDragOver = useCallback((event: DragOverEvent) => {
         const { active, over } = event;
@@ -230,10 +204,10 @@ export function Board() {
 
         setTasks((prev) => {
             const dragged = prev.find((t) => t.id === activeId);
-            if (!dragged || dragged.status === targetCol) return prev;
+            if (!dragged) return prev;
 
             const colTasks = prev
-                .filter((t) => t.status === targetCol)
+                .filter((t) => t.status === targetCol && t.id !== activeId)
                 .sort((a, b) => a.order - b.order);
 
             const insertIndex = overData?.type === "task"
@@ -246,9 +220,21 @@ export function Board() {
                 status: targetCol,
             });
 
+            const reordered = updated.map((t, i) => ({ ...t, order: (i + 1) * 1000 }));
+            
+            const finalMovedIdx = reordered.findIndex((t) => t.id === activeId);
+            const prevTask = reordered[finalMovedIdx - 1];
+            const nextTask = reordered[finalMovedIdx + 1];
+
+            setLastMoveData({
+                status: targetCol,
+                prevOrder: prevTask ? prevTask.order : null,
+                nextOrder: nextTask ? nextTask.order : null,
+            });
+
             return [
                 ...prev.filter((t) => t.status !== targetCol && t.id !== activeId),
-                ...updated.map((t, i) => ({ ...t, order: (i + 1) * 1000 })),
+                ...reordered,
             ];
         });
     }, []);
@@ -273,48 +259,22 @@ export function Board() {
             return;
         }
 
-        if (active.id === over.id) return;
+        if (isAuthenticated && token && currentBoardId !== null && lastMoveData) {
+            const backendStatusId = STATUS_MAP[lastMoveData.status] ?? 1;
+            
+            fetch(`${API_BASE}/issues/${activeId}/status`, {
+                method: "PATCH",
+                headers: authHeaders(token),
+                body: JSON.stringify({
+                    newStatus: backendStatusId,
+                    prevOrder: lastMoveData.prevOrder,
+                    nextOrder: lastMoveData.nextOrder,
+                }),
+            }).catch(console.error);
+        }
 
-        const overData = over.data.current;
-        if (overData?.type !== "task") return;
-
-        const overId = overData.task.id as number;
-
-        setTasks((prev) => {
-            const dragged = prev.find((t) => t.id === activeId);
-            const target  = prev.find((t) => t.id === overId);
-            if (!dragged || !target || dragged.status !== target.status) return prev;
-
-            const colTasks = prev
-                .filter((t) => t.status === dragged.status)
-                .sort((a, b) => a.order - b.order);
-
-            const oldIdx = colTasks.findIndex((t) => t.id === activeId);
-            const newIdx = colTasks.findIndex((t) => t.id === overId);
-            if (oldIdx === -1 || newIdx === -1 || oldIdx === newIdx) return prev;
-
-            const reordered = arrayMove(colTasks, oldIdx, newIdx)
-                .map((t, i) => ({ ...t, order: (i + 1) * 1000 }));
-
-            const updatedTasks = [
-                ...prev.filter((t) => t.status !== dragged.status),
-                ...reordered,
-            ];
-
-            if (isAuthenticated && token && currentBoardId !== null) {
-                const moved = updatedTasks.find((t) => t.id === activeId);
-                if (moved) {
-                    fetch(`${API_BASE}/issues/${activeId}/status`, {
-                        method: "PATCH",
-                        headers: authHeaders(token),
-                        body: JSON.stringify({ status: moved.status, order: moved.order }),
-                    }).catch(console.error);
-                }
-            }
-
-            return updatedTasks;
-        });
-    }, [isAuthenticated, token, currentBoardId]);
+        setLastMoveData(null);
+    }, [isAuthenticated, token, currentBoardId, lastMoveData]);
 
     const handleDragCancel = useCallback(() => {
         setActiveTask(null);
@@ -337,10 +297,6 @@ export function Board() {
 
     return (
         <div className="flex-1 flex flex-col items-center p-6 pt-10 w-full overflow-x-auto">
-            <div className="mb-4 text-sm text-gray-500">
-                Current Mode: {currentBoardId === null ? "Local Demo Board" : `Cloud Board #${currentBoardId}`}
-            </div>
-
             <DndContext
                 sensors={sensors}
                 collisionDetection={pointerWithin}
@@ -352,7 +308,6 @@ export function Board() {
                 <div className="flex gap-5">
                     {columns.map((col) => (
                         <div key={col.id} className="flex flex-col items-center gap-2">
-                            {/* Temporary button to clear column tasks */}
                             <button
                                 onClick={() => handleClearColumn(col.id)}
                                 className="px-3 py-1 text-xs bg-red-950/40 text-red-400 hover:bg-red-900/60 border border-red-900/40 rounded-md transition-colors cursor-pointer self-end"
@@ -363,8 +318,8 @@ export function Board() {
                             <BoardColumn
                                 column={col}
                                 tasks={columnTasksMap[col.id]}
-                                onUpdateTitle={() => {}} 
-                                onUpdateDescription={() => {}}
+                                onUpdateTitle={(id, title) => handleUpdateTask(id, { title })}
+                                onUpdateDescription={(id, description) => handleUpdateTask(id, { description })}
                                 onCreateTask={handleCreateTask}
                                 isHighlighted={activeTask !== null && overColumnId === col.id}
                                 isDimmed={activeTask !== null && activeTask.status === col.id && overColumnId !== col.id}
@@ -379,8 +334,8 @@ export function Board() {
                     {activeTask && (
                         <TaskCard
                             task={activeTask}
-                            onUpdateTitle={() => {}}
-                            onUpdateDescription={() => {}}
+                            onUpdateTitle={(id, title) => handleUpdateTask(id, { title })}
+                            onUpdateDescription={(id, description) => handleUpdateTask(id, { description })}
                             isDragOverlay
                         />
                     )}
