@@ -24,7 +24,7 @@ public partial class IssueService(AppDbContext context, ILogger<IssueService> lo
             Title = request.Title,
             Description = request.Description ?? string.Empty,
             BoardId = request.BoardId,
-            Status = IssueStatus.ToDo,
+            Status = request.Status,
             Order = maxOrder + 1000.0
         };
         

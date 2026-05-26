@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
 interface UserInfo {
     id: number;
@@ -23,60 +23,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return savedUser ? JSON.parse(savedUser) : null;
     });
 
-    const login = async (newToken: string, newUser: UserInfo) => {
+    const login = (newToken: string, newUser: UserInfo) => {
         localStorage.setItem("token", newToken);
         localStorage.setItem("user", JSON.stringify(newUser));
         setToken(newToken);
         setUser(newUser);
-
-        const localTasksJson = localStorage.getItem("kanban_local_tasks");
-        
-        if (localTasksJson) {
-            try {
-                const localTasks = JSON.parse(localTasksJson);
-
-                if (Array.isArray(localTasks) && localTasks.length > 0) {
-                    console.log("Sync with local storage...");
-
-                    const boardResponse = await fetch("http://localhost:5055/api/boards", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "Authorization": `Bearer ${newToken}`
-                        },
-                        body: JSON.stringify({ title: "Demo autosave" })
-                    });
-
-                    if (boardResponse.ok) {
-                        const createdBoard = await boardResponse.json();
-                        const newBoardId = createdBoard.id;
-
-                        console.log(`Created board with ID: ${newBoardId}. Synchronizing issues...`);
-
-                        for (const task of localTasks) {
-                            await fetch("/api/issues", {
-                                method: "POST",
-                                headers: {
-                                    "Content-Type": "application/json",
-                                    "Authorization": `Bearer ${newToken}`
-                                },
-                                body: JSON.stringify({
-                                    title: task.title,
-                                    description: task.description,
-                                    boardId: newBoardId
-                                })
-                            });
-                        }
-
-                        console.log("All tasks moved to cloud successfully");
-                    }
-                }
-            } catch (error) {
-                console.error("Failed to sync data", error);
-            } finally {
-                localStorage.removeItem("kanban_local_tasks");
-            }
-        }
     };
 
     const isAuthenticated = !!token;

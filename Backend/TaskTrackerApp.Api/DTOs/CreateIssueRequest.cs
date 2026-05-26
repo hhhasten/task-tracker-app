@@ -1,3 +1,5 @@
-﻿namespace TaskTrackerApp.Api.DTOs;
+﻿using TaskTrackerApp.Api.Enums;
 
-public record CreateIssueRequest(string Title, string? Description, int BoardId);
+namespace TaskTrackerApp.Api.DTOs;
+
+public record CreateIssueRequest(string Title, string? Description, int BoardId, IssueStatus Status);

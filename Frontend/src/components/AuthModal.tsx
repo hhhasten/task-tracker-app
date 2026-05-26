@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useAuth } from "../context/AuthContext";
 
+// ─── Types ────────────────────────────────────────────────────────────────────
+
 interface AuthModalProps {
     open: boolean;
     onClose: () => void;
@@ -15,13 +17,34 @@ interface FormState {
     password: string;
 }
 
-const API = "http://localhost:5055/api/auth";
+// ─── Constants ────────────────────────────────────────────────────────────────
+
+const API_AUTH = "http://localhost:5055/api/auth";
+const INITIAL_FORM: FormState = { email: "", username: "", password: "" };
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+async function apiPost<T>(url: string, body: object): Promise<T> {
+    const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.message ?? "Request failed");
+    }
+    return res.json();
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
 
 export function AuthModal({ open, onClose }: AuthModalProps) {
     const { login } = useAuth();
-    const [mode, setMode] = useState<Mode>("login");
-    const [form, setForm] = useState<FormState>({ email: "", username: "", password: "" });
-    const [error, setError] = useState<string | null>(null);
+
+    const [mode,    setMode]    = useState<Mode>("login");
+    const [form,    setForm]    = useState<FormState>(INITIAL_FORM);
+    const [error,   setError]   = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
 
     const isRegister = mode === "register";
@@ -38,41 +61,22 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
 
         try {
             if (isRegister) {
-                // Register
-                const res = await fetch(`${API}/register`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ email: form.email, username: form.username, password: form.password }),
+                await apiPost(`${API_AUTH}/register`, {
+                    email: form.email,
+                    username: form.username,
+                    password: form.password,
                 });
-                if (!res.ok) {
-                    const data = await res.json().catch(() => null);
-                    throw new Error(data?.message ?? "Registration failed");
-                }
-                // Autologin
-                const loginRes = await fetch(`${API}/login`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ email: form.email, password: form.password }),
-                });
-                if (!loginRes.ok) throw new Error("Login after registration failed");
-                const data = await loginRes.json();
-                await login(data.token, data.user);
-            } else {
-                const res = await fetch(`${API}/login`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ email: form.email, password: form.password }),
-                });
-                if (!res.ok) {
-                    const data = await res.json().catch(() => null);
-                    throw new Error(data?.message ?? "Invalid credentials");
-                }
-                const data = await res.json();
-                await login(data.token, data.user);
             }
+
+            const { token, user } = await apiPost<{ token: string; user: unknown }>(
+                `${API_AUTH}/login`,
+                { email: form.email, password: form.password }
+            );
+
+            await login(token, user);
             onClose();
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Error");
+            setError(err instanceof Error ? err.message : "Something went wrong");
         } finally {
             setLoading(false);
         }
@@ -91,7 +95,9 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
                         {isRegister ? "Create an account" : "Welcome back"}
                     </DialogTitle>
                     <DialogDescription>
-                        {isRegister ? "Fill in the details to create your account." : "Sign in to access your boards."}
+                        {isRegister
+                            ? "Fill in the details to create your account."
+                            : "Sign in to access your boards."}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -106,7 +112,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
                         className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/40 transition-colors"
                     />
 
-                    {/* Username field — slides in/out */}
+                    {/* Username field — slides in/out on mode switch */}
                     <div
                         className="overflow-hidden transition-all duration-300 ease-in-out"
                         style={{ maxHeight: isRegister ? "48px" : "0px", opacity: isRegister ? 1 : 0 }}
@@ -133,7 +139,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
                         className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/40 transition-colors"
                     />
 
-                    {/* Error — slides in */}
+                    {/* Error message — slides in */}
                     <div
                         className="overflow-hidden transition-all duration-200 ease-in-out"
                         style={{ maxHeight: error ? "32px" : "0px", opacity: error ? 1 : 0 }}
