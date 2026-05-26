@@ -6,7 +6,7 @@ import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 
 export function BoardSelector() {
-    const { isAuthenticated, boardsList, currentBoardId, setCurrentBoardId, createNewBoard } = useAuth();
+    const { isAuthenticated, boardsList, currentBoardId, setCurrentBoardId, createNewBoard, isLoading } = useAuth();
     
     const [isOpen, setIsOpen] = useState(false);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -26,7 +26,10 @@ export function BoardSelector() {
     }, []);
 
     const activeBoard = boardsList.find((b) => b.id === currentBoardId);
-    const activeTitle = currentBoardId === null ? "Local Board" : (activeBoard?.title || `Cloud Board #${currentBoardId}`);
+    
+    const activeTitle = isLoading 
+        ? "Loading boards..." 
+        : (currentBoardId === null ? "Local Demo Board" : (activeBoard?.title || `Cloud Board #${currentBoardId}`));
 
     const handleSelect = (id: number | null) => {
         setCurrentBoardId(id);

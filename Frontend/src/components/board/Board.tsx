@@ -16,6 +16,7 @@ import { BoardColumn } from "./BoardColumn";
 import { TaskCard } from "./TaskCard";
 import { useAuth } from "../../context/AuthContext";
 import { TrashZone } from "./TrashZone";
+import { Loader2 } from "lucide-react";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -53,7 +54,7 @@ const loadLocalTasks = (): IssueResponse[] => {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export function Board() {
-    const { isAuthenticated, token, currentBoardId } = useAuth();
+    const { isAuthenticated, token, currentBoardId, isLoading, loadStyle } = useAuth();
 
     const [columns] = useState<Column[]>(DEFAULT_COLUMNS);
     const [activeTask, setActiveTask] = useState<IssueResponse | null>(null);
@@ -178,15 +179,11 @@ export function Board() {
 
     // ── Drag handlers ─────────────────────────────────────────────────────────
 
-    const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 3 } })
-    );
-
-        const handleDragStart = useCallback((event: DragStartEvent) => {
-            const task = tasks.find((t) => t.id === event.active.id);
-            if (task) setActiveTask({ ...task });
-            setLastMoveData(null);
-        }, [tasks]);
+    const handleDragStart = useCallback((event: DragStartEvent) => {
+        const task = tasks.find((t) => t.id === event.active.id);
+        if (task) setActiveTask({ ...task });
+        setLastMoveData(null);
+    }, [tasks]);
 
     const handleDragOver = useCallback((event: DragOverEvent) => {
         const { active, over } = event;
@@ -293,7 +290,41 @@ export function Board() {
         return map;
     }, [columns, tasks]);
 
-    // ── Render ────────────────────────────────────────────────────────────────
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 3 } })
+    );
+
+    if (isLoading) {
+        if (loadStyle === "spinner") {
+            return (
+                <div className="flex-1 flex flex-col items-center justify-center w-full min-h-[400px]">
+                    <div className="flex flex-col items-center gap-3 p-6 rounded-xl bg-background border border-border/40 shadow-md">
+                        <Loader2 className="w-8 h-8 text-primary animate-spin ease-in-out duration-1000" />
+                    </div>
+                </div>
+            );
+        }
+
+        return (
+            <div className="flex-1 flex flex-col items-center p-6 pt-10 w-full overflow-x-auto min-h-0 animate-pulse">
+                <div className="flex gap-5">
+                    {columns.map((col) => (
+                        <div key={col.id} className="flex flex-col items-center gap-2 shrink-0">
+                            <div className="w-16 h-6 bg-muted/40 rounded-md self-end mb-1" />
+                            <div className="w-[350px] h-[600px] bg-muted/10 border border-border/20 rounded-xl p-4 flex flex-col gap-3">
+                                <div className="flex justify-between items-center pb-2 border-b border-border/20 mb-2">
+                                    <div className="w-24 h-5 bg-muted/30 rounded" />
+                                    <div className="w-6 h-5 bg-muted/30 rounded-full" />
+                                </div>
+                                <div className="w-full h-24 bg-muted/20 border border-border/10 rounded-xl" />
+                                <div className="w-full h-20 bg-muted/20 border border-border/10 rounded-xl" />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="flex-1 flex flex-col items-center p-6 pt-10 w-full overflow-x-auto">
